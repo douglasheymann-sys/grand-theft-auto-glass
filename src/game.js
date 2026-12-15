@@ -24,6 +24,7 @@ addEventListener('keydown',e=>{
   if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyR')input.pMode=true;
   if(e.code==='KeyH')input.pHorn=true;
   if(e.code==='KeyM')toggleMute();
+  if(e.code==='KeyN'){audioInit();radioNext()}
   if(e.code==='KeyP'||e.code==='Escape')togglePause();
 });
 addEventListener('keyup',e=>{input.keys[e.code]=false});
@@ -61,6 +62,8 @@ addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#topbt
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.getElementById('bMute').onclick=()=>{audioInit();toggleMute()};
+document.getElementById('bRadio').onclick=()=>{audioInit();radioNext()};
+function radioNext(){const r=nextStation();toast('📻 '+r.name+' · '+r.genre,'#ffd23f');if(game.state==='play'||game.state==='dialog'){const d=pick(r.dj);toast('"'+d+'"','#fff')}if(Audio_.muted)toggleMute()}
 document.getElementById('bPause').onclick=()=>togglePause();
 function toggleMute(){setMuted(!Audio_.muted);document.getElementById('bMute').textContent=Audio_.muted?'×':'♪';try{localStorage.setItem('gtmg_mute',Audio_.muted?'1':'0')}catch(e){}}
 
@@ -191,6 +194,30 @@ function floater(x,y,text,col='#7CFF8A'){floaters.push({x,y,text,col,t:0})}
 function shards(x,y,n=14){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-160,160),t:0,life:rnd(0.5,1.1),k:'glass',r:rnd(6.28),vr:rnd(-10,10)})}
 function puff(x,y,n=6,col='rgba(220,220,220,'){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-60,60),vy:rnd(-60,60),t:0,life:rnd(0.4,0.9),k:'puff',col,s:rnd(6,12)})}
 function later(sec,fn){game.timers.push({t:sec,fn})}
+function convo(lines,start=0){let t=start;for(const [e,s] of lines){const ent=e;later(t,()=>{if(ent)bubble(ent,s)});t+=Math.max(2.2,1.4+s.length*0.065)}}
+// Running gag: Doug the Stapler is Dad's son, and sees absolutely no resemblance
+const DOUG_DAD=[
+  [['dad','Hi, son.'],['doug','I keep telling you. I\'m a STAPLER. We\'re not related.']],
+  [['doug','People say I look like you. I don\'t see it.'],['dad','*nose exhale*'],['doug','*nose exhale* ...Still don\'t see it.']],
+  [['doug','You breathe through your nose when you focus? Weird.'],['dad','You do it too.'],['doug','That\'s my SPRING. Totally different.']],
+  [['dad','You\'ve got my jaw, you know.'],['doug','My jaw is a STAPLE CHAMBER.'],['dad','Exactly.']],
+  [['doug','We have nothing in common. You hold glass in. I hold paper together.'],['dad','...Son.'],['doug','COINCIDENCE.']],
+  [['dad','Proud of you, son. Forty pages, clean through.'],['doug','Thanks, random glass man.']],
+  [['doug','Mom says I get my stubbornness from you.'],['dad','I\'m not stubborn.'],['doug','Me neither.'],['dad','*nose exhale*'],['doug','*nose exhale*']],
+  [['dad','Want to help me install a windshield?'],['doug','I\'m a stapler, Dad. I\'d just staple it.'],['dad','That\'s how I started.']],
+  [['doug','Do you ever get so focused that nothing else exists?'],['dad','That\'s Installation Mode.'],['doug','I call it Stapling Mode. Completely different. Totally original.']],
+  [['doug','Someone left a photo on my desk. A guy with a big beard holding a stapler.'],['dad','That\'s us. Christmas.'],['doug','Don\'t see it.']],
+  [['dad','Happy birthday, son.'],['doug','Staplers don\'t have birthdays. I have a WARRANTY DATE.']],
+  [['doug','Somebody said we have the same laugh.'],['dad','Heh.'],['doug','Heh. ...No we don\'t.']]];
+function dougDad(){
+  game.ddI=((game.ddI==null?Math.floor(R()*DOUG_DAD.length):game.ddI)+1)%DOUG_DAD.length;
+  convo(DOUG_DAD[game.ddI].map(([w,s])=>[w==='dad'?(P.dad.car||P.dad):P.doug,s]));
+}
+function updateDougDad(dt){
+  if(game.stage<10||game.state!=='play'||game.mini||tornado)return;
+  game.ddCD=(game.ddCD==null?40:game.ddCD)-dt;if(game.ddCD>0)return;
+  const d=posOf(P.dad);if(dist(d,P.doug)<170){game.ddCD=rnd(70,110);dougDad()}
+}
 function addCash(n,x,y){game.cash=Math.max(0,game.cash+n);if(x!==undefined)floater(x,y-20,(n>=0?'+$':'-$')+Math.abs(n),n>=0?'#7CFF8A':'#ff6b6b');if(n>0)SFX.cash()}
 
 // ---------- Dialog ----------
@@ -237,9 +264,23 @@ function createJob(c,legit){
   toast(`${legit?'Storm claim':'New job'}: ${CARTYPES[c.type].name} on ${j.place} — $${pay}`,legit?'#ffd23f':'#9fe8f0');
   bubble(owner,legit?pick(['The tornado took my windshield!','Is this covered? It\'s an act of God, right?']):pick(['Who steals a WINDSHIELD?','Third time this month!','I just got this fixed!','My insurance guy is gonna love this.']),3);
 }
+// Running gag: Dad always cuts out the old urethane, even though the glass is already gone
+const GLASS_GAG=[
+  ['DAD','Cutting out the old urethane. ...Around the glass that isn\'t there.'],
+  ['CUSTOMER','Is there a discount since the glass is already gone?','DAD','No. The urethane doesn\'t know that.'],
+  ['DAD','Good news: removing your old windshield went great. Somebody already did it.'],
+  ['CUSTOMER','Can\'t you skip the cutting part?','DAD','Sir. There is a PROCESS.'],
+  ['DAD','Your glass is missing. Happens a lot around here. No idea why.'],
+  ['CUSTOMER','Do I get a discount for no glass?','DAD','You get a discount for no questions.'],
+  ['DAD','Third car today with no glass. Weird. Anyway, no discount.'],
+  ['CUSTOMER','The thief did half the work. Does it cost less?','DAD','The thief is not licensed.'],
+  ['CUSTOMER','You\'re cutting... air?','DAD','I\'m cutting URETHANE. The air is free.'],
+  ['DAD','*nose exhale* Cutting urethane out of nothing. Like a professional.'],
+  ['CUSTOMER','Where did my glass even go?','DAD','Couldn\'t tell you. *does not look at Charlie*']];
 function startInstall(j){
   const fast=game.imode>0;
-  game.mini={job:j,step:0,t:0,prog:0,needle:0,dir:1,zone:rnd(0.25,0.75),results:[],msg:'',msgT:0,fast,breathT:0,inhale:true};
+  game.gagI=((game.gagI==null?Math.floor(R()*GLASS_GAG.length):game.gagI)+1)%GLASS_GAG.length;
+  game.mini={job:j,step:0,t:0,prog:0,needle:0,dir:1,zone:rnd(0.25,0.75),results:[],msg:'',msgT:0,fast,breathT:0,inhale:true,gag:GLASS_GAG[game.gagI]};
   SFX.breath(true);
 }
 function finishInstall(){
@@ -254,6 +295,7 @@ function finishInstall(){
   jobs.splice(jobs.indexOf(j),1);
   const o=j.owner;o.state='walk';o.kind='walker';o.wasOwner=true;
   game.mini=null;game.installs++;
+  if(!j.legit&&R()<0.35)convo([[o,pick(['Thanks! Any discount since it was already missing?','Do I get the old glass back?','Can you do the back window? It\'s still there, for now.'])],[P.dad,pick(['No.','*nose exhale* No.','It was never here. Neither was I.'])]],0.6);
   addCash(pay,P.dad.x,P.dad.y);
   game.focus=Math.min(100,game.focus+35);
   if(j.legit){game.legitInstalls++;game.sus=Math.max(0,game.sus-10);toast('Legit storm claim. Looks GREAT on paper.','#ffd23f')}
@@ -310,6 +352,7 @@ function staple(){
   game.shake=8;SFX.thud();SFX.creak();setTimeout(()=>SFX.tick(),120);
   banner('KA-CHUNK!',`Doug the Stapler staples the paperwork. Suspicion -${Math.round(amt)}`,'#ff4d4d',1.8);speak('Ka-chunk!',0.7,1);
   bubble(P.doug,pick(['Legally binding now.','Nobody questions a stapled document.','That\'s 40 pages. Through and through.','I live for this.']),2.2);
+  if(game.stage>=10&&game.active==='dad'&&R()<0.4){game.ddCD=Math.max(game.ddCD||0,60);later(2.6,dougDad)}
   if(game.stage===8){game.stage=9;later(2,()=>{spawnEmily(true);say([
     {who:'emily',cam:()=>game.emily&&game.emily.p,text:'"DAAAD! Hi, I\'m Emily, his daughter! I have a DARE for you."'},
     {who:'emily',text:'"I baked a muffin with the hottest peppers on Earth. If you can eat the whole thing in under 6 seconds, I\'ll write you a check. A HOT MUFFIN SHOVE check."'},
@@ -725,13 +768,13 @@ function update(dt){
   // place of business: speeding through the lot, or honking there
   if(me.car&&inShopLot(me.car)&&carSpeed(me.car)>190)shopQuip('speed',me);
   // ambient kids
-  updateBino(dt,pp);
+  updateBino(dt,pp);updateDougDad(dt);
   if(dist(pp,shop.door)<420){game.kidT-=dt;if(game.kidT<=0){game.kidT=rnd(22,35);const k=peds.find(p=>p.kind==='kid');if(k){bubble(k,pick(['WHEEEE!','I\'m a tornado!','Tag, you\'re it!','*slides across the floor*']),1.6);later(1.3,()=>placeOfBusiness(null))}}}
   // bigfoot
   if(P.bigfoot&&dist(pp,P.bigfoot)<130&&!game.flags.bf){game.flags.bf=true;bubble(P.bigfoot,'...this is a place of business.',3);toast('You found Bigfoot. He runs a lemonade stand back here.','#ffd23f')}
   // region change → music
   const reg=regionAt(pp.x,pp.y);const rn=REGNAMES[reg];
-  if(rn!==game.regionName){if(game.regionName)toast(rn,'#9fe8f0');game.regionName=rn;Music.want=['forest','city','res'][reg]}
+  if(rn!==game.regionName){if(game.regionName)toast(rn,'#9fe8f0');game.regionName=rn;Music.region=['forest','city','res'][reg];Music.want=musicWant()}
   Music.intensity=game.heat>0?1:0;
   // tornado schedule
   if(!tornado){if(!game.firstTornado){if(game.stage>=10&&(game.stage4T>200||game.playT>600)){game.firstTornado=true;game.tornadoCD=rnd(300,420);startTornado(true)}}else{game.tornadoCD-=dt;if(game.tornadoCD<=0){game.tornadoCD=rnd(300,420);startTornado(false)}}}
@@ -1113,7 +1156,7 @@ function startEnding(){
     {who:'staff',cam:()=>P.staff,text:'"There is no sign guy, dear. There was never a sign. That $10,000 is the last payment on a condo in Florida. You\'re RETIRING."'},
     {who:'dad',text:'"...But the errands. The yarn. The butter. The checkup."'},
     {who:'staff',text:'"The yarn store is next to the realtor. The butter was a cover story. The checkup was so you\'d pass the boating license physical. I\'ve been planning this for three years. For my benefit. And your own good."'},
-    {who:'doug',cam:()=>P.doug,text:'"I stapled the sale papers. They\'re LEGALLY BINDING. Sorry, Dad. ...I\'m just a stapler."'},
+    {who:'doug',cam:()=>P.doug,text:'"I stapled the sale papers. They\'re LEGALLY BINDING. Sorry, Dad. ...I mean, sorry, unrelated glass man."'},
     {who:'ray',text:'"I ran a background check on the condo. It\'s clean. Cleaner than this shop, honestly."'},
     {who:'emily',text:'"I made you a retirement cake! It\'s a muffin. It\'s extremely hot. You have 6 seconds."'},
     {who:'skip',text:'"Congrats, Dad. Does this mean I can stop stealing windshields?"  Everyone: "NO."'},
@@ -1125,7 +1168,7 @@ const SUCCESSORS={
   skip:{name:'CHARLIE',title:'CHARLIE\'S MOBILE GLASS',text:['Day one, Charlie replaces the front desk with his green lawn chair. Day two, the door sign says "BACK IN 2 HOURS (GIRLFRIEND)."','Windshield thefts in town drop 100%, because the thief now owns the shop. Sure-Thing Mutual\'s suspicion bar hits zero. Nobody can explain it.']},
   ray:{name:'RAY',title:'RAY\'S BLU-RAY & GLASS',text:['Ray turns Mobile Glass into a Blu-ray store that also, technically, does windshields. Every install comes with a free copy of "Speed."','He\'s still a cop. He pulls himself over twice a week out of habit, and lets himself go with a warning.']},
   emily:{name:'EMILY',title:'EMILY\'S HOT MUFFIN & GLASS CO.',text:['Emily turns the shop into a bakery. The muffins are so hot they crack windshields on contact, so the glass business is booming.','Eat one in under 6 seconds and your install is free. Nobody has ever won. Nobody.']},
-  doug:{name:'DOUG THE STAPLER',title:'DOUG THE STAPLER & ASSOCIATES',text:['Mobile Glass stops doing glass. It is now 100% paperwork, and business has never been better.','Every form is stapled so hard it\'s legally binding. The tornado on the sign has been stapled down too. Just in case.']}};
+  doug:{name:'DOUG THE STAPLER',title:'DOUG THE STAPLER & ASSOCIATES',text:['Mobile Glass stops doing glass. It is now 100% paperwork, and business has never been better.','Every form is stapled so hard it\'s legally binding. The tornado on the sign has been stapled down too. Just in case.','Everyone says Doug runs the shop exactly like Dad did. Doug does not see it.']}};
 function showSuccessorChoice(){
   game.state='over';
   const ov=document.getElementById('overlay'),card=document.getElementById('ocard');
@@ -1134,25 +1177,47 @@ function showSuccessorChoice(){
   card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SFX.good();gameOver(true,b.dataset.k)});
 }
 let beachRAF=0;
+// Final punchline: Dad retires to the beach, can't sit still, and turns the sand into windshields
 function drawBeach(cv){
   const g=cv.getContext('2d'),W=cv.width,H=cv.height;let t0=performance.now();
-  const frame=now=>{if(!cv.isConnected)return;const t=(now-t0)/1000;
-    g.fillStyle='#8fd8f0';g.fillRect(0,0,W,H*0.45);g.fillStyle='#ffd23f';g.beginPath();g.arc(W*0.82,H*0.16,18,0,7);g.fill();
-    g.fillStyle='#1f8fb0';g.fillRect(0,H*0.38,W,H*0.16);g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<6;i++){const x=((i*70+t*18)%(W+60))-30;g.fillRect(x,H*0.5+Math.sin(t*2+i)*2,34,3)}
-    g.fillStyle='#f3dfa2';g.fillRect(0,H*0.53,W,H*0.47);
-    // umbrella
-    g.fillStyle='#8a6a3a';g.fillRect(W*0.3-2,H*0.3,4,H*0.45);g.fillStyle='#ff5a8a';g.beginPath();g.arc(W*0.3,H*0.32,46,Math.PI,0);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(W*0.3,H*0.32);g.arc(W*0.3,H*0.32,46,Math.PI*1.33,Math.PI*1.66);g.fill();
-    // lounge chair + Dad
-    const cx=W*0.42,cy=H*0.78;g.strokeStyle='#127a84';g.lineWidth=5;g.beginPath();g.moveTo(cx-40,cy);g.lineTo(cx+30,cy);g.lineTo(cx+52,cy-30);g.stroke();g.beginPath();g.moveTo(cx-34,cy);g.lineTo(cx-34,cy+14);g.moveTo(cx+24,cy);g.lineTo(cx+24,cy+14);g.stroke();
-    g.fillStyle='#222';g.fillRect(cx-36,cy-12,52,10);g.fillStyle='#3a6fd8';g.fillRect(cx-36,cy-6,22,6);// shirt + shorts
-    g.fillStyle='#efbfa5';g.beginPath();g.arc(cx+34,cy-24,9,0,7);g.fill();g.fillStyle='#f4f4f4';g.beginPath();g.ellipse(cx+30,cy-16,8,6,0.6,0,7);g.fill();g.fillStyle='#bbb';g.beginPath();g.arc(cx+37,cy-29,7,Math.PI,0);g.fill();
-    g.fillStyle='#111';g.fillRect(cx+31,cy-27,9,3);
-    // Bino sewing
-    const bx=W*0.18,by=H*0.8;g.fillStyle='#6b3b1d';g.beginPath();g.arc(bx,by-22,8,0,7);g.fill();g.fillStyle='#f1c9a5';g.beginPath();g.arc(bx,by-18,7,0,7);g.fill();g.fillStyle='#c0398a';g.fillRect(bx-10,by-11,20,16);g.fillStyle='#fff';g.fillRect(bx+8,by-4+Math.sin(t*8)*2,10,8);
-    // tiny tornado arriving
-    const tp=Math.min(1,Math.max(0,(t-1.5)/3)),tx=W+30-(W+30-(cx+92))*tp,ty=H*0.72;
-    if(tp>0){for(let i=0;i<6;i++){const r=4+i*3.2,yy=ty-i*7,ox=Math.sin(t*9+i)*3;g.strokeStyle='rgba(90,90,100,'+(0.85-i*0.08)+')';g.lineWidth=3;g.beginPath();g.ellipse(tx+ox,yy,r,r*0.35,0,0,7);g.stroke()}}
-    if(t>4.7){g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;rr(g,cx-30,cy-86,120,30,8);g.fill();g.stroke();g.fillStyle='#111';g.font='800 13px Archivo,sans-serif';g.textAlign='center';g.fillText('*nose exhale*',cx+30,cy-66)}
+  cv.onclick=()=>{t0=performance.now()};cv.style.cursor='pointer';
+  const sx=W*0.56,sy=H*0.8;
+  function dadHead(x,y){g.fillStyle='#efbfa5';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#c9c9c9';g.beginPath();g.arc(x,y-3,8,Math.PI,0);g.fill();g.fillStyle='#f4f4f4';g.beginPath();g.ellipse(x,y+7,7,6,0,0,7);g.fill();g.fillStyle='#111';g.fillRect(x-7,y-1,14,3)}
+  function dadStand(x,y,lean){g.fillStyle='#3a6fd8';g.fillRect(x-7,y-14,6,14);g.fillRect(x+1,y-14,6,14);g.fillStyle='#222';g.fillRect(x-9,y-34,18,21);dadHead(x+(lean||0),y-42)}
+  function dadKneel(x,y){g.fillStyle='#3a6fd8';g.fillRect(x-10,y-8,20,8);g.fillStyle='#222';g.fillRect(x-8,y-28,16,20);dadHead(x+4,y-34)}
+  function shield(x,y,w,h,a){g.save();g.globalAlpha=a==null?1:a;g.fillStyle='#a9e1f2';g.strokeStyle='#2a2f36';g.lineWidth=2.5;g.beginPath();g.moveTo(x-w/2+5,y-h);g.lineTo(x+w/2-5,y-h);g.lineTo(x+w/2,y);g.lineTo(x-w/2,y);g.closePath();g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x-w/4,y-h+3,3,h-6);g.restore()}
+  function cap(text,col){g.font='800 13px Archivo,sans-serif';const w=g.measureText(text).width+18;g.fillStyle='rgba(0,0,0,.65)';rr(g,8,8,w,24,12);g.fill();g.fillStyle=col||'#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,17,20.5);g.textBaseline='alphabetic'}
+  function say(x,y,text){g.font='800 12px Archivo,sans-serif';const ls=wrap(g,text,150);const w=Math.max(...ls.map(l=>g.measureText(l).width))+16,h=ls.length*15+10;const bx=clamp(x-w/2,4,W-w-4),by=y-h;
+    g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;rr(g,bx,by,w,h,8);g.fill();g.stroke();g.fillStyle='#111';g.textAlign='center';ls.forEach((l,i)=>g.fillText(l,bx+w/2,by+17+i*15))}
+  function torn(x,y,t){for(let i=0;i<6;i++){const r=4+i*3.2,yy=y-i*7,ox=Math.sin(t*9+i)*3;g.strokeStyle='rgba(90,90,100,'+(0.85-i*0.08)+')';g.lineWidth=3;g.beginPath();g.ellipse(x+ox,yy,r,r*0.35,0,0,7);g.stroke()}}
+  const frame=now=>{if(!cv.isConnected)return;const t=(now-t0)/1000;g.textAlign='center';
+    g.fillStyle='#8fd8f0';g.fillRect(0,0,W,H*0.45);g.fillStyle='#ffd23f';g.beginPath();g.arc(W*0.86,H*0.14,16,0,7);g.fill();
+    g.fillStyle='#1f8fb0';g.fillRect(0,H*0.36,W,H*0.16);g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<6;i++){const x=((i*70+t*18)%(W+60))-30;g.fillRect(x,H*0.46+Math.sin(t*2+i)*2,34,3)}
+    g.fillStyle='#f3dfa2';g.fillRect(0,H*0.5,W,H*0.5);
+    const late=t>=13.5;
+    // umbrella (+ new shop sign later)
+    g.fillStyle='#8a6a3a';g.fillRect(W*0.22-2,H*0.3,4,H*0.5);g.fillStyle='#ff5a8a';g.beginPath();g.arc(W*0.22,H*0.32,40,Math.PI,0);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(W*0.22,H*0.32);g.arc(W*0.22,H*0.32,40,Math.PI*1.33,Math.PI*1.66);g.fill();
+    if(late){g.fillStyle='#fff';g.strokeStyle='#127a84';g.lineWidth=2;rr(g,W*0.22-46,H*0.36,92,24,4);g.fill();g.stroke();g.fillStyle='#127a84';g.font='900 9px Archivo,sans-serif';g.fillText('MOBILE GLASS',W*0.22,H*0.36+10);g.fillText('FLORIDA',W*0.22,H*0.36+20)}
+    // Bino sewing (at a little desk once the shop opens)
+    const bx=W*0.08,by=H*0.86;g.fillStyle='#6b3b1d';g.beginPath();g.arc(bx,by-22,8,0,7);g.fill();g.fillStyle='#f1c9a5';g.beginPath();g.arc(bx,by-18,7,0,7);g.fill();g.fillStyle='#c0398a';g.fillRect(bx-10,by-11,20,16);
+    if(late){g.fillStyle='#7a5230';g.fillRect(bx-4,by-6,34,14);g.fillStyle='#ffd23f';g.font='800 12px Archivo,sans-serif';g.fillText('☎',bx+22,by+4)}
+    g.fillStyle='#fff';g.fillRect(bx+6,by-4+Math.sin(t*8)*2,9,7);
+    // chair
+    const cx=W*0.4,cy=H*0.86;g.strokeStyle='#127a84';g.lineWidth=5;g.beginPath();g.moveTo(cx-34,cy);g.lineTo(cx+26,cy);g.lineTo(cx+46,cy-28);g.stroke();g.beginPath();g.moveTo(cx-28,cy);g.lineTo(cx-28,cy+12);g.moveTo(cx+20,cy);g.lineTo(cx+20,cy+12);g.stroke();
+    if(t<6){const tap=t>3?Math.sin(t*14)*3:0;g.fillStyle='#222';g.fillRect(cx-30,cy-12,46,10);g.fillStyle='#3a6fd8';g.fillRect(cx-30+tap,cy-7,20,6);dadHead(cx+28,cy-22);
+      cap(t<3?'DAY 1: Completely still.':'DAY 2: Still still. (Foot is tapping.)')}
+    else if(t<10){dadStand(sx,sy,2);g.fillStyle='#e8cf8a';g.beginPath();g.ellipse(sx+24,sy+2,18,5,0,0,7);g.fill();cap('DAY 3: Staring at the sand.');
+      if(t>7)say(sx+10,sy-56,'Sand is just glass that hasn\'t been installed yet.')}
+    else if(t<13.5){const p=(t-10)/3.5;dadKneel(sx,sy);const gl=0.5+0.5*Math.sin(t*10);g.fillStyle='rgba(255,140,40,'+(0.55+0.35*gl)+')';g.beginPath();g.ellipse(sx+30,sy-4,16+p*6,7+p*3,0,0,7);g.fill();
+      g.fillStyle='#ffd23f';for(let i=0;i<7;i++){const a=t*6+i,r=10+((t*40+i*13)%26);g.fillRect(sx+30+Math.cos(a)*r,sy-8-Math.abs(Math.sin(a))*r,3,3)}
+      if(p>0.6)shield(sx+30,sy-6,34*(p-0.4)*1.6,20*(p-0.4)*1.6,0.9);cap('INSTALLATION MODE: ACTIVATED','#9fe8f0')}
+    else{for(let i=0;i<4;i++)shield(W*0.62+i*34,H*0.68,28,18);
+      dadStand(sx,sy,0);shield(sx+28,sy-4,30,18);g.strokeStyle='#ddd';g.lineWidth=2;g.beginPath();g.moveTo(sx+8,sy-24);g.lineTo(sx+18,sy-14);g.stroke();
+      cap('ONE WEEK LATER');
+      const tp=clamp((t-17)/2.5,0,1);
+      if(t<17)say(sx+10,sy-54,'No cars. Cutting out the urethane anyway.');
+      if(tp>0)torn(W+30-(W+30-(sx+70))*tp,sy-2,t);
+      if(t>19.8)say(sx,sy-54,'*nose exhale* Finally. Some business.')}
     beachRAF=requestAnimationFrame(frame)};
   cancelAnimationFrame(beachRAF);beachRAF=requestAnimationFrame(frame);
 }
@@ -1161,15 +1226,15 @@ function gameOver(win,heir){
   const ov=document.getElementById('overlay'),card=document.getElementById('ocard');
   const stats=`<div class="stats">Cash: <b>$${game.cash.toLocaleString()}</b><br>Windshields "sourced": <b>${game.stolen}</b><br>Installs: <b>${game.installs}</b> (${game.legitInstalls} legit)<br>Times told "this is a place of business": <b>${game.pob}</b><br>Staples by Doug the Stapler: <b>${game.staples}</b><br>Hot Muffin Shoves: <b>${game.muffinWins}</b> of ${game.muffinTries}<br>Busted by Ray: <b>${game.busted}</b><br>Blu-rays given to Ray: <b>${game.bribes||0}</b></div>`;
   const S=SUCCESSORS[heir||'skip'];
-  card.innerHTML=win?`<h2>${S.title}</h2>${S.text.map(p=>`<p>${p}</p>`).join('')}<h2 style="font-size:24px;margin-top:16px">MEANWHILE, IN FLORIDA</h2><canvas id="beach" width="360" height="200" style="width:100%;max-width:360px;border-radius:12px;border:3px solid #122"></canvas><p>Dad sits in a lounge chair on the beach. Not installing anything. Bino sews beside him. For the first time in 40 years, he is completely still.</p><p>Then a tiny tornado touches down right next to his chair.</p><p>Dad breathes out through his nose.</p><p><i>Mobile Glass. All Weather Service, Including Tornado's. Even in Florida.</i></p>${stats}<button id="again">PLAY AGAIN</button>`
+  card.innerHTML=win?`<h2>${S.title}</h2>${S.text.map(p=>`<p>${p}</p>`).join('')}<h2 style="font-size:24px;margin-top:16px">MEANWHILE, IN FLORIDA</h2><canvas id="beach" width="360" height="220" style="width:100%;max-width:360px;border-radius:12px;border:3px solid #122"></canvas><p style="font-size:13px;opacity:.7">Tap the picture to replay.</p><p>Dad retired to the beach. For two whole days, he sat completely still.</p><p>On day three he stared at the sand for a long time. Sand. Heat. A lot of heat. <b>"Sand is just glass that hasn't been installed yet."</b></p><p>By the end of the week he had melted half of Florida into windshields. There are no cars on the beach. He's cutting out the urethane anyway.</p><p>Bino opened MOBILE GLASS: FLORIDA. She answers the phone. She would rather be sewing.</p><p>Then a tiny tornado touches down next to his lounge chair. Dad breathes out through his nose. <b>"Finally. Some business."</b></p><p><i>Mobile Glass. All Weather Service, Including Tornado's. Even in Florida.</i></p>${stats}<button id="again">PLAY AGAIN</button>`
     :`<h2>AUDITED</h2><p>Sure-Thing Mutual noticed that the same 14 windshields have been "replaced" 60 times.</p><p>Their spreadsheet is very proud of itself.</p>${stats}<button id="again">TRY AGAIN</button>`;
   ov.style.display='flex';card.scrollTop=0;(win?SFX.good:SFX.bad)();if(win)drawBeach(document.getElementById('beach'));
   try{const best=+localStorage.getItem('gtmg_best')||0;if(game.cash>best)localStorage.setItem('gtmg_best',game.cash)}catch(e){}
   document.getElementById('again').onclick=()=>location.reload();
 }
 function togglePause(){
-  if(game.state==='play'){game.state='paused';const ov=document.getElementById('overlay');document.getElementById('ocard').innerHTML=`<h2>PAUSED</h2><p>Dad is taking a long, slow breath through his nose.</p><button id="resume">RESUME</button><button class="alt" id="mute2">${Audio_.muted?'UNMUTE':'MUTE'}</button>`;ov.style.display='flex';
-    document.getElementById('resume').onclick=togglePause;document.getElementById('mute2').onclick=()=>{toggleMute();document.getElementById('mute2').textContent=Audio_.muted?'UNMUTE':'MUTE'}}
+  if(game.state==='play'){game.state='paused';const ov=document.getElementById('overlay');document.getElementById('ocard').innerHTML=`<h2>PAUSED</h2><p>Dad is taking a long, slow breath through his nose.</p><button id="resume">RESUME</button><button class="alt" id="mute2">${Audio_.muted?'UNMUTE':'MUTE'}</button><button class="alt" id="radio2">📻 ${RADIO[Music.st].name}</button>`;ov.style.display='flex';
+    document.getElementById('resume').onclick=togglePause;document.getElementById('mute2').onclick=()=>{toggleMute();document.getElementById('mute2').textContent=Audio_.muted?'UNMUTE':'MUTE'};document.getElementById('radio2').onclick=()=>{nextStation();document.getElementById('radio2').textContent='📻 '+RADIO[Music.st].name}}
   else if(game.state==='paused'){game.state='play';document.getElementById('overlay').style.display='none'}
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){if(game.state==='play')togglePause();if(Audio_.ac)Audio_.ac.suspend()}else if(Audio_.ac&&!Audio_.muted)Audio_.ac.resume()});

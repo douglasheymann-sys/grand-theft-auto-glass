@@ -397,6 +397,8 @@ function drawMini(g){
   g.fillStyle='#2a2f36';rr(g,cx-fw/2,fy,fw,fh,24);g.fill();
   g.fillStyle='#0d1114';rr(g,cx-fw/2+14,fy+14,fw-28,fh-28,16);g.fill();
   const steps=['CUT OUT THE OLD URETHANE','RUN THE BEAD','SET THE GLASS','DONE'];
+  if(m.step===0&&m.gag){const gg=m.gag;g.save();g.textAlign='center';g.font='800 13px Archivo,sans-serif';let ly=fy+30;
+    for(let i=0;i<gg.length;i+=2){g.fillStyle=gg[i]==='DAD'?'#9fe8f0':'#ffd23f';const ls=wrap(g,gg[i]+': '+gg[i+1],fw-50);for(const l of ls){g.fillText(l,cx,ly);ly+=16}ly+=3}g.restore()}
   if(m.step===0){g.strokeStyle='#ffd23f';g.lineWidth=4;g.setLineDash([6,6]);rr(g,cx-fw/2+14,fy+14,fw-28,fh-28,16);g.stroke();g.setLineDash([]);
     // cutter follows the windshield's actual (rounded-rectangle) outline; the cut part turns dark
     const RX=cx-fw/2+14,RY=fy+14,RW=fw-28,RH=fh-28,RR=16;const u=Math.min(1,m.prog/100);
