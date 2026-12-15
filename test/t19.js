@@ -1,0 +1,11 @@
+const {chromium,devices}=require('playwright');
+(async()=>{const b=await chromium.launch();const p=await (await b.newContext({...devices['iPhone 13']})).newPage();
+const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForTimeout(500);await p.click('#skiptut');await p.waitForTimeout(600);
+const clear=async()=>{for(let i=0;i<30;i++){if(await p.evaluate(()=>game.state)!=='dialog')break;await p.mouse.click(200,300);await p.waitForTimeout(110)}};
+await clear();
+await p.evaluate(()=>{game.active='dad';game.errandCD=0;game.binoT=0});await p.waitForTimeout(900);await p.screenshot({path:'bino1.png'});await clear();
+await p.waitForTimeout(500);await p.screenshot({path:'bino2.png'});
+console.log(await p.evaluate(()=>({e:game.errand&&game.errand.E.name,obj:game.objective,gps:!!gps})));
+await p.evaluate(()=>{const d=P.dad;if(d.car)exitCar(d);d.x=game.errand.x;d.y=game.errand.y});await p.waitForTimeout(500);await p.screenshot({path:'bino3.png'});
+console.log(await p.evaluate(()=>({e:!!game.errand,cash:game.cash,focus:game.focus})),errs);await b.close()})();
