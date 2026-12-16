@@ -58,7 +58,7 @@ function stickHome(){const zr=stickzone.getBoundingClientRect();stickEl.classLis
 function stickUp(e){if(e.pointerId!==stickId)return;stickId=null;input.jx=input.jy=0;stickHome()}
 stickHome();addEventListener('resize',()=>{if(stickId===null)stickHome()});
 stickzone.addEventListener('pointerup',stickUp);stickzone.addEventListener('pointercancel',stickUp);
-addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#topbtns'))return;if(game.state==='dialog'||game.mini||game.muffin||game.bribeG){input.taps++;input.tapX=e.clientX;input.tapY=e.clientY}},true);
+addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#topbtns,#skipEnd'))return;if(game.state==='dialog'||game.state==='ending'||game.mini||game.muffin||game.bribeG){input.taps++;input.tapX=e.clientX;input.tapY=e.clientY}},true);
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 document.getElementById('bMute').onclick=()=>{audioInit();toggleMute()};
@@ -1189,61 +1189,16 @@ function showSuccessorChoice(){
   const ov=document.getElementById('overlay'),card=document.getElementById('ocard');
   card.innerHTML=`<h2>THE RETIREMENT CON</h2><p>Bino played the long game, and Dad never saw it coming.</p><p><b>Who takes over Mobile Glass?</b></p><div class="succ">${Object.keys(SUCCESSORS).map(k=>`<button class="${k==='skip'||k==='emily'?'':'alt'}" data-k="${k}">${SUCCESSORS[k].name}</button>`).join('')}</div>`;
   ov.style.display='flex';card.scrollTop=0;
-  card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SFX.good();gameOver(true,b.dataset.k)});
-}
-let beachRAF=0;
-// Final punchline: Dad retires to the beach, can't sit still, and turns the sand into windshields
-function drawBeach(cv){
-  const g=cv.getContext('2d'),W=cv.width,H=cv.height;let t0=performance.now();
-  cv.onclick=()=>{t0=performance.now()};cv.style.cursor='pointer';
-  const sx=W*0.56,sy=H*0.8;
-  function dadHead(x,y){g.fillStyle='#efbfa5';g.beginPath();g.arc(x,y,8,0,7);g.fill();g.fillStyle='#c9c9c9';g.beginPath();g.arc(x,y-3,8,Math.PI,0);g.fill();g.fillStyle='#f4f4f4';g.beginPath();g.ellipse(x,y+7,7,6,0,0,7);g.fill();g.fillStyle='#111';g.fillRect(x-7,y-1,14,3)}
-  function dadStand(x,y,lean){g.fillStyle='#3a6fd8';g.fillRect(x-7,y-14,6,14);g.fillRect(x+1,y-14,6,14);g.fillStyle='#222';g.fillRect(x-9,y-34,18,21);dadHead(x+(lean||0),y-42)}
-  function dadKneel(x,y){g.fillStyle='#3a6fd8';g.fillRect(x-10,y-8,20,8);g.fillStyle='#222';g.fillRect(x-8,y-28,16,20);dadHead(x+4,y-34)}
-  function shield(x,y,w,h,a){g.save();g.globalAlpha=a==null?1:a;g.fillStyle='#a9e1f2';g.strokeStyle='#2a2f36';g.lineWidth=2.5;g.beginPath();g.moveTo(x-w/2+5,y-h);g.lineTo(x+w/2-5,y-h);g.lineTo(x+w/2,y);g.lineTo(x-w/2,y);g.closePath();g.fill();g.stroke();g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x-w/4,y-h+3,3,h-6);g.restore()}
-  function cap(text,col){g.font='800 13px Archivo,sans-serif';const w=g.measureText(text).width+18;g.fillStyle='rgba(0,0,0,.65)';rr(g,8,8,w,24,12);g.fill();g.fillStyle=col||'#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,17,20.5);g.textBaseline='alphabetic'}
-  function say(x,y,text){g.font='800 12px Archivo,sans-serif';const ls=wrap(g,text,150);const w=Math.max(...ls.map(l=>g.measureText(l).width))+16,h=ls.length*15+10;const bx=clamp(x-w/2,4,W-w-4),by=y-h;
-    g.fillStyle='#fff';g.strokeStyle='#111';g.lineWidth=2;rr(g,bx,by,w,h,8);g.fill();g.stroke();g.fillStyle='#111';g.textAlign='center';ls.forEach((l,i)=>g.fillText(l,bx+w/2,by+17+i*15))}
-  function torn(x,y,t){for(let i=0;i<6;i++){const r=4+i*3.2,yy=y-i*7,ox=Math.sin(t*9+i)*3;g.strokeStyle='rgba(90,90,100,'+(0.85-i*0.08)+')';g.lineWidth=3;g.beginPath();g.ellipse(x+ox,yy,r,r*0.35,0,0,7);g.stroke()}}
-  const frame=now=>{if(!cv.isConnected)return;const t=(now-t0)/1000;g.textAlign='center';
-    g.fillStyle='#8fd8f0';g.fillRect(0,0,W,H*0.45);g.fillStyle='#ffd23f';g.beginPath();g.arc(W*0.86,H*0.14,16,0,7);g.fill();
-    g.fillStyle='#1f8fb0';g.fillRect(0,H*0.36,W,H*0.16);g.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<6;i++){const x=((i*70+t*18)%(W+60))-30;g.fillRect(x,H*0.46+Math.sin(t*2+i)*2,34,3)}
-    g.fillStyle='#f3dfa2';g.fillRect(0,H*0.5,W,H*0.5);
-    const late=t>=13.5;
-    // umbrella (+ new shop sign later)
-    g.fillStyle='#8a6a3a';g.fillRect(W*0.22-2,H*0.3,4,H*0.5);g.fillStyle='#ff5a8a';g.beginPath();g.arc(W*0.22,H*0.32,40,Math.PI,0);g.fill();g.fillStyle='#fff';g.beginPath();g.moveTo(W*0.22,H*0.32);g.arc(W*0.22,H*0.32,40,Math.PI*1.33,Math.PI*1.66);g.fill();
-    if(late){g.fillStyle='#fff';g.strokeStyle='#127a84';g.lineWidth=2;rr(g,W*0.22-46,H*0.36,92,24,4);g.fill();g.stroke();g.fillStyle='#127a84';g.font='900 9px Archivo,sans-serif';g.fillText('MOBILE GLASS',W*0.22,H*0.36+10);g.fillText('FLORIDA',W*0.22,H*0.36+20)}
-    // Bino sewing (at a little desk once the shop opens)
-    const bx=W*0.08,by=H*0.86;g.fillStyle='#6b3b1d';g.beginPath();g.arc(bx,by-22,8,0,7);g.fill();g.fillStyle='#f1c9a5';g.beginPath();g.arc(bx,by-18,7,0,7);g.fill();g.fillStyle='#c0398a';g.fillRect(bx-10,by-11,20,16);
-    if(late){g.fillStyle='#7a5230';g.fillRect(bx-4,by-6,34,14);g.fillStyle='#ffd23f';g.font='800 12px Archivo,sans-serif';g.fillText('☎',bx+22,by+4)}
-    g.fillStyle='#fff';g.fillRect(bx+6,by-4+Math.sin(t*8)*2,9,7);
-    // chair
-    const cx=W*0.4,cy=H*0.86;g.strokeStyle='#127a84';g.lineWidth=5;g.beginPath();g.moveTo(cx-34,cy);g.lineTo(cx+26,cy);g.lineTo(cx+46,cy-28);g.stroke();g.beginPath();g.moveTo(cx-28,cy);g.lineTo(cx-28,cy+12);g.moveTo(cx+20,cy);g.lineTo(cx+20,cy+12);g.stroke();
-    if(t<6){const tap=t>3?Math.sin(t*14)*3:0;g.fillStyle='#222';g.fillRect(cx-30,cy-12,46,10);g.fillStyle='#3a6fd8';g.fillRect(cx-30+tap,cy-7,20,6);dadHead(cx+28,cy-22);
-      cap(t<3?'DAY 1: Completely still.':'DAY 2: Still still. (Foot is tapping.)')}
-    else if(t<10){dadStand(sx,sy,2);g.fillStyle='#e8cf8a';g.beginPath();g.ellipse(sx+24,sy+2,18,5,0,0,7);g.fill();cap('DAY 3: Staring at the sand.');
-      if(t>7)say(sx+10,sy-56,'Sand is just glass that hasn\'t been installed yet.')}
-    else if(t<13.5){const p=(t-10)/3.5;dadKneel(sx,sy);const gl=0.5+0.5*Math.sin(t*10);g.fillStyle='rgba(255,140,40,'+(0.55+0.35*gl)+')';g.beginPath();g.ellipse(sx+30,sy-4,16+p*6,7+p*3,0,0,7);g.fill();
-      g.fillStyle='#ffd23f';for(let i=0;i<7;i++){const a=t*6+i,r=10+((t*40+i*13)%26);g.fillRect(sx+30+Math.cos(a)*r,sy-8-Math.abs(Math.sin(a))*r,3,3)}
-      if(p>0.6)shield(sx+30,sy-6,34*(p-0.4)*1.6,20*(p-0.4)*1.6,0.9);cap('INSTALLATION MODE: ACTIVATED','#9fe8f0')}
-    else{for(let i=0;i<4;i++)shield(W*0.62+i*34,H*0.68,28,18);
-      dadStand(sx,sy,0);shield(sx+28,sy-4,30,18);g.strokeStyle='#ddd';g.lineWidth=2;g.beginPath();g.moveTo(sx+8,sy-24);g.lineTo(sx+18,sy-14);g.stroke();
-      cap('ONE WEEK LATER');
-      const tp=clamp((t-17)/2.5,0,1);
-      if(t<17)say(sx+10,sy-54,'No cars. Cutting out the urethane anyway.');
-      if(tp>0)torn(W+30-(W+30-(sx+70))*tp,sy-2,t);
-      if(t>19.8)say(sx,sy-54,'*nose exhale* Finally. Some business.')}
-    beachRAF=requestAnimationFrame(frame)};
-  cancelAnimationFrame(beachRAF);beachRAF=requestAnimationFrame(frame);
+  card.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{SFX.good();startFlorida(b.dataset.k)});
 }
 function gameOver(win,heir){
   game.state='over';game.flags.won=win;
   const ov=document.getElementById('overlay'),card=document.getElementById('ocard');
   const stats=`<div class="stats">Cash: <b>$${game.cash.toLocaleString()}</b><br>Windshields "sourced": <b>${game.stolen}</b><br>Installs: <b>${game.installs}</b> (${game.legitInstalls} legit)<br>Times told "this is a place of business": <b>${game.pob}</b><br>Staples by Doug the Stapler: <b>${game.staples}</b><br>Hot Muffin Shoves: <b>${game.muffinWins}</b> of ${game.muffinTries}<br>Busted by Ray: <b>${game.busted}</b><br>Blu-rays given to Ray: <b>${game.bribes||0}</b></div>`;
   const S=SUCCESSORS[heir||'skip'];
-  card.innerHTML=win?`<h2>${S.title}</h2>${S.text.map(p=>`<p>${p}</p>`).join('')}<h2 style="font-size:24px;margin-top:16px">MEANWHILE, IN FLORIDA</h2><canvas id="beach" width="360" height="220" style="width:100%;max-width:360px;border-radius:12px;border:3px solid #122"></canvas><p style="font-size:13px;opacity:.7">Tap the picture to replay.</p><p>Dad retired to the beach. For two whole days, he sat completely still.</p><p>On day three he stared at the sand for a long time. Sand. Heat. A lot of heat. <b>"Sand is just glass that hasn't been installed yet."</b></p><p>By the end of the week he had melted half of Florida into windshields. There are no cars on the beach. He's cutting out the urethane anyway.</p><p>Bino opened MOBILE GLASS: FLORIDA. She answers the phone. She would rather be sewing.</p><p>Then a tiny tornado touches down next to his lounge chair. Dad breathes out through his nose. <b>"Finally. Some business."</b></p><p><i>Mobile Glass. All Weather Service, Including Tornado's. Even in Florida.</i></p>${stats}<button id="again">PLAY AGAIN</button>`
+  card.innerHTML=win?`<h2>${S.title}</h2>${S.text.map(p=>`<p>${p}</p>`).join('')}<p style="margin-top:14px"><b>Meanwhile, in Florida:</b> Dad has glassed 40% of the beach. The dolphins can see. Bino is on her ninth mai tai.</p><p><i>Mobile Glass. All Weather Service, Including Tornado's. Even in Florida.</i></p>${stats}<button id="again">PLAY AGAIN</button><button class="alt" id="florida">WATCH FLORIDA AGAIN</button>`
     :`<h2>AUDITED</h2><p>Sure-Thing Mutual noticed that the same 14 windshields have been "replaced" 60 times.</p><p>Their spreadsheet is very proud of itself.</p>${stats}<button id="again">TRY AGAIN</button>`;
-  ov.style.display='flex';card.scrollTop=0;(win?SFX.good:SFX.bad)();if(win)drawBeach(document.getElementById('beach'));
+  ov.style.display='flex';card.scrollTop=0;(win?SFX.good:SFX.bad)();if(win){const fb=document.getElementById('florida');if(fb)fb.onclick=()=>startFlorida(heir)}
   try{const best=+localStorage.getItem('gtmg_best')||0;if(game.cash>best)localStorage.setItem('gtmg_best',game.cash)}catch(e){}
   document.getElementById('again').onclick=()=>location.reload();
 }

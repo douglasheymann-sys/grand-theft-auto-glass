@@ -55,6 +55,7 @@ const STYLES={
     bass:[0,null,null,0,12,null,10,null,0,null,7,null,6,null,5,3]},
   trap:{bpm:140,root:41,scale:[0,2,3,7,8,11],chordSets:[[[0,3,7],[8,12,15],[5,8,12],[7,11,14]],[[0,3,7],[0,3,7],[8,12,15],[7,11,14]]],lead:'triangle',swing:0,feel:'trap'},
   heist:{bpm:148,root:40,scale:[0,2,3,7,8,11],chordSets:[[[0,3,7],[0,3,7],[0,3,7],[0,3,7]],[[0,3,7],[0,3,7],[5,8,12],[7,11,14]]],lead:'sawtooth',swing:0.1,feel:'heist'},
+  beach:{bpm:104,root:50,scale:[0,2,4,7,9],chordSets:[[[0,4,7],[5,9,12],[7,11,14],[0,4,7]],[[0,4,7],[9,12,16],[5,9,12],[7,11,14]]],lead:'triangle',swing:0.12,feel:'bounce'},
   title:{bpm:120,root:45,scale:[0,3,5,7,10],chordSets:[[[0,3,7,10],[8,12,15],[10,14,17],[7,10,14,17]]],lead:'square',swing:0.1,feel:'funk'}
 };
 const RADIO=[

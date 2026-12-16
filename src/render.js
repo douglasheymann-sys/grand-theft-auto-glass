@@ -110,8 +110,11 @@ function drawPerson(g,p,opt={}){
 function drawFace(g,who,x,y,s){
   g.save();g.translate(x,y);g.scale(s/40,s/40);
   g.fillStyle='#0d2a2e';rr(g,-22,-22,44,44,10);g.fill();
-  const skinMap={dad:'#efbfa5',skip:'#e3b48f',staff:'#f1c9a5',customer:'#c68642',ray:'#efc4a8',emily:'#f1c9a5',phone:'#ffd23f',tip:'#127a84',kid:'#f6d7b8'};
+  const skinMap={cabana:'#c68642',dad:'#efbfa5',skip:'#e3b48f',staff:'#f1c9a5',customer:'#c68642',ray:'#efc4a8',emily:'#f1c9a5',phone:'#ffd23f',tip:'#127a84',kid:'#f6d7b8'};
   if(who==='phone'){g.fillStyle='#ffd23f';g.font='800 20px Archivo';g.textAlign='center';g.textBaseline='middle';g.fillText('☎',0,1);g.restore();return}
+  if(who==='dolphin'){g.fillStyle='#2a7fb0';rr(g,-22,-22,44,44,10);g.fill();g.fillStyle='#7d8fa0';g.beginPath();g.ellipse(-2,4,16,13,0,0,7);g.fill();g.beginPath();g.ellipse(13,9,9,4,0.2,0,7);g.fill();g.fillStyle='#c9d3dc';g.beginPath();g.ellipse(4,12,10,4,0.1,0,7);g.fill();
+    g.strokeStyle='#111';g.lineWidth=1.8;g.fillStyle='rgba(169,225,242,.95)';g.beginPath();g.arc(-6,-1,5,0,7);g.fill();g.stroke();g.beginPath();g.arc(6,-1,5,0,7);g.fill();g.stroke();g.beginPath();g.moveTo(-1,-1);g.lineTo(1,-1);g.moveTo(-11,-1);g.lineTo(-17,-3);g.stroke();
+    g.fillStyle='#111';g.beginPath();g.arc(-6,-1,1.5,0,7);g.arc(6,-1,1.5,0,7);g.fill();g.beginPath();g.arc(10,11,3,0.2,Math.PI-0.6);g.stroke();g.restore();return}
   if(who==='tip'||who==='note'){g.fillStyle='#7fc4d6';rr(g,-11,-15,22,30,4);g.fill();g.strokeStyle='#111';g.lineWidth=2;g.stroke();g.restore();return}
   g.fillStyle=skinMap[who]||'#e0ac83';g.beginPath();g.ellipse(0,2,13,15,0,0,7);g.fill();
   g.fillStyle='#111';g.beginPath();g.arc(-5,0,1.8,0,7);g.arc(5,0,1.8,0,7);g.fill();
@@ -139,6 +142,7 @@ function drawFace(g,who,x,y,s){
   else if(who==='emily'){g.fillStyle='#e2c27a';g.beginPath();g.ellipse(0,-6,16,11,0,Math.PI,0);g.fill();g.fillRect(-16,-7,7,24);g.fillRect(9,-7,7,24);
     for(let i=0;i<4;i++){g.beginPath();g.arc(-13+(i%2)*3,0+i*5,3,0,7);g.arc(13-(i%2)*3,0+i*5,3,0,7);g.fill()}
     g.fillStyle='#d94f8a';g.fillRect(-12,17,24,6);g.strokeStyle='#111';g.lineWidth=1.6;g.beginPath();g.arc(0,8,5,0.15,Math.PI-0.15);g.stroke()}
+  else if(who==='cabana'){g.fillStyle='#2b1d12';g.beginPath();g.ellipse(0,-8,14,8,0,Math.PI,0);g.fill();g.fillStyle='#111';g.fillRect(-11,-3,9,5);g.fillRect(2,-3,9,5);g.fillRect(-2,-2,4,2);g.fillStyle='#ffd23f';g.fillRect(-16,16,32,7);g.fillStyle='#e0559a';g.beginPath();g.arc(-8,19,2.5,0,7);g.arc(6,19,2.5,0,7);g.fill();g.strokeStyle='#111';g.lineWidth=1.5;g.beginPath();g.arc(0,9,4,0.15,Math.PI-0.15);g.stroke()}
   else if(who==='ray'){g.fillStyle='#5a3a22';g.fillRect(-12,-9,24,5);g.fillStyle='#1b2a4a';g.beginPath();g.ellipse(0,-11,15,7,0,Math.PI,0);g.fill();g.fillRect(-16,-12,32,4);g.fillStyle='#ffd23f';g.beginPath();g.arc(0,-15,2.5,0,7);g.fill();g.fillStyle='#1b2a4a';g.fillRect(-16,16,32,7);g.fillStyle='#ffd23f';g.fillRect(6,18,4,3);g.strokeStyle='#111';g.lineWidth=1.5;g.beginPath();g.moveTo(-4,11);g.lineTo(4,11);g.stroke()}
   else{g.fillStyle='#2b1d12';g.beginPath();g.ellipse(0,-7,14,8,0,Math.PI,0);g.fill();g.strokeStyle='#111';g.lineWidth=1.5;g.beginPath();g.arc(0,11,4,Math.PI,0);g.stroke()}
   g.restore();
@@ -204,6 +208,7 @@ function drawMarker(g,x,y,col,icon){
 
 function render(){
   const g=ctx;g.setTransform(DPR,0,0,DPR,0,0);
+  if(game.state==='ending'&&END){drawEnding(g);return}
   const me=activeP();const pp=me?posOf(me):{x:shop.door.x,y:shop.door.y};
   // camera
   const base=clamp(Math.min(VW,VH)/(16*T),0.62,1.25);
@@ -476,7 +481,7 @@ function drawDialog(g){
   g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,VW,VH);
   g.fillStyle='#fbfaf5';rr(g,x,y,W,H,20);g.fill();g.strokeStyle='#127a84';g.lineWidth=5;g.stroke();
   drawFace(g,d.who,x+18+face/2,y+16+face/2,face);
-  const names={dad:'DAD',skip:'CHARLIE',staff:'BINO (MOM, RECEPTIONIST)',emily:'EMILY (DAD\'S DAUGHTER)',doug:'DOUG THE STAPLER',customer:'CUSTOMER',phone:'PHONE',tip:'HOW TO PLAY',note:'NICE!',ray:'RAY (DAD\'S SON, A COP)'};
+  const names={dad:'DAD',skip:'CHARLIE',staff:'BINO (MOM, RECEPTIONIST)',emily:'EMILY (DAD\'S DAUGHTER)',doug:'DOUG THE STAPLER',customer:'CUSTOMER',phone:'PHONE',tip:'HOW TO PLAY',note:'NICE!',cabana:'CABANA GUY (WITH A FERN)',dolphin:'A DOLPHIN',ray:'RAY (DAD\'S SON, A COP)'};
   g.fillStyle='#127a84';const nf=clamp(tf*1.05,18,30);g.font=`400 ${nf}px "Archivo Black",Archivo,sans-serif`;g.textAlign='left';
   const nlines=wrap(g,names[d.who]||'',W-face-50);nlines.forEach((l,i)=>g.fillText(l,x+face+32,y+16+face/2+nf*0.35-(nlines.length-1)*nf*0.55+i*nf*1.1));
   g.fillStyle='#122';g.font=`600 ${tf}px Archivo,sans-serif`;

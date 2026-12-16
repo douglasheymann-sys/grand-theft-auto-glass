@@ -9,7 +9,6 @@ for(const [cash,n] of [[2600,1],[5100,2],[7600,3]]){await p.evaluate(c=>{game.ca
 await p.evaluate(()=>{game.errandCD=0;game.errand=null});await p.waitForTimeout(400);console.log(tag,'errand',await p.evaluate(()=>game.errand&&game.errand.E.name));
 await p.evaluate(()=>{game.errand=null;game.cash=10050});await p.waitForTimeout(500);const s=await drain(3);console.log(tag,'ending lines',s.length);
 await p.waitForTimeout(300);await p.screenshot({path:tag+'_choose.png'});
-await p.click('[data-k="emily"]');await p.waitForTimeout(6000);await p.screenshot({path:tag+'_epi.png'});
-await p.evaluate(()=>document.getElementById('beach').scrollIntoView());await p.waitForTimeout(200);await p.screenshot({path:tag+'_beach.png'});
+await p.click('[data-k="emily"]');await p.waitForTimeout(1500);console.log(tag,'florida',await p.evaluate(()=>game.state));await p.click('#skipEnd');await p.waitForTimeout(800);await p.screenshot({path:tag+'_epi.png'});
 console.log(tag,await p.evaluate(()=>document.querySelector('#ocard h2').textContent),errs);}
 (async()=>{const b=await chromium.launch();await run(b,{...devices['iPhone 13']},'ph');await run(b,{viewport:{width:1280,height:800}},'pc');await b.close()})();

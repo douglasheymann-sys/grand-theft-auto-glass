@@ -28,6 +28,7 @@ function frame(now){
   let dt=Math.min(0.05,(now-last)/1000);last=now;
   if(game.state==='dialog'){if(input.taps>0){input.taps=0;const d=game.dialog[0];if(d&&game.dlgT*70<d.text.length)game.dlgT=99;else advanceDialog()}}
   if(!window.SIM&&(game.state==='play'||game.state==='dialog'))update(dt);
+  if(game.state==='ending')updateEnding(dt);
   if(game.state==='title'){game.t+=dt;game.camX=P.skip.x+Math.cos(game.t*0.05)*600;game.camY=P.skip.y+Math.sin(game.t*0.07)*400;
     for(const c of cars)if(c.driver==='npc'){trafficAI(c,dt);moveCar(c,dt)}}
   // engine sound
