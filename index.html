@@ -785,7 +785,7 @@ function setup(){
   // parked cars
   for(const s of parkSpots){
     const type=s.kind==='camp'?pick(['truck','suv','hatch']):s.kind==='drive'?pick(['sedan','suv','mini','truck','sport','sedan']):pick(['sedan','sedan','suv','sport','hatch','mini','truck']);
-    makeCar(type,s.x,s.y,s.a);
+    const c=makeCar(type,s.x,s.y,s.a);c.spot=s;s.car=c;
   }
   // players
   const L=shop.lot;
@@ -912,6 +912,13 @@ function say(lines){game.dialog.push(...lines);if(game.state==='play'){game.stat
 function advanceDialog(){game.dialog.shift();game.dlgT=0;SFX.tick();if(!game.dialog.length){game.state='play';const cb=game.afterDialog;game.afterDialog=null;if(cb)cb()}}
 
 // ---------- Core actions ----------
+function refillParked(pp){
+  const free=parkSpots.filter(s=>s.kind!=='shop'&&(!s.car||s.car.dead||s.car.spot!==s));
+  const filled=parkSpots.length-free.length;if(filled>parkSpots.length*0.7)return;
+  const s=pick(free.filter(s=>dist(s,pp)>VW/game.zoom*0.75+250&&!cars.some(c=>!c.dead&&dist(c,s)<30)));if(!s)return;
+  const type=s.kind==='camp'?pick(['truck','suv','hatch']):pick(['sedan','sedan','suv','sport','hatch','mini','truck']);
+  const c=makeCar(type,s.x,s.y,s.a);c.spot=s;s.car=c;
+}
 function stealWindshield(c){
   const s=P.skip;c.windshield=false;c.claims++;s.carry++;game.stolen++;
   SFX.glass();shards(carFront(c).x,carFront(c).y,10);
@@ -928,7 +935,12 @@ function stealWindshield(c){
   if(game.stage>=10&&R()<0.15){c.alarm=6;SFX.alarm();addHeat+=0.4;toast('Car alarm! Neighbors are looking.','#ff9b7a')}
   if(addHeat){game.heat=Math.min(3,game.heat+addHeat);game.heatT=0;SFX.whistle();if(game.heat>=1)toast('Somebody called the cops. Here comes Ray!','#ff9b7a');else toast('Someone saw that... one more and they call the cops.','#ffd23f')}
   // the owner calls Mobile Glass
-  later(rnd(3,6),()=>createJob(c,false));
+  if(c.jacked&&inShopLot(c)&&game.stage>=10){c.found=true;c.jacked=false;if(c.spot&&c.spot.car===c)c.spot.car=null;
+    later(2.5,()=>{createJob(c,false);if(c.job){c.job.found=true;c.job.pay=Math.round(c.job.pay*1.3/10)*10;
+      const o=c.job.owner;bubble(o,pick(['MY CAR! You FOUND it! ...Oh no, the windshield. Can you guys fix that too?','You found my stolen car?! Bless you. Also it has no windshield now. Weird.','My car! Mobile Glass, you\'re heroes. Can you replace the window while I\'m here?']),4);
+      later(4.3,()=>bubble(P.skip,pick(['Just doing my civic duty.','Found it like that.','Happy to help. *sweats*']),2.4));
+      toast('"Found" car at the shop: bigger job + a finder\'s reward when Dad fixes it.','#7CFF8A')}})}
+  else later(rnd(3,6),()=>createJob(c,false));
   if(game.stage===1){game.stage=2;later(4.5,()=>{say([
     {who:'phone',text:'RING RING. "Mobile Glass, this is a place of business, how can we help?"'},
     {who:'customer',text:'"Somebody STOLE my windshield! Who even DOES that?"'},
@@ -970,6 +982,15 @@ function startInstall(j){
   game.mini={job:j,step:0,t:0,prog:0,needle:0,dir:1,zone:rnd(0.25,0.75),results:[],msg:'',msgT:0,fast,breathT:0,inhale:true,gag:GLASS_GAG[game.gagI]};
   SFX.breath(true);
 }
+// A fixed car's owner gets in and drives it home, and it leaves town for good (no stealing the same windshield twice)
+function driveHome(c,o){
+  const i=peds.indexOf(o);if(i>=0)peds.splice(i,1);
+  if(c.spot&&c.spot.car===c)c.spot.car=null;c.spot=null;
+  let best=null,bd=1e9;for(const n of nodes){if(!n.e.length)continue;const d=dist(n,c);if(d<bd&&losClear(c,n)){bd=d;best=n}}
+  if(!best)for(const n of nodes){const d=dist(n,c);if(n.e.length&&d<bd){bd=d;best=n}}
+  c.dskin=c.dskin||pick(SKIN);
+  if(best&&bd<T*6){c.driver='npc';c.ai={from:best,to:pick(best.e),spd:0.9};c.homeT=0}else c.leaveSoon=true;
+}
 function finishInstall(){
   const m=game.mini,j=m.job,c=j.car,van=P.van;
   const q=m.results.reduce((a,b)=>a+b,0)/m.results.length;
@@ -980,7 +1001,8 @@ function finishInstall(){
   if(flawless)pay+=100;
   c.windshield=true;c.job=null;van.load--;
   jobs.splice(jobs.indexOf(j),1);
-  const o=j.owner;o.state='walk';o.kind='walker';o.wasOwner=true;
+  const o=j.owner;c.done=true;c.doneT=0;driveHome(c,o);
+  if(j.found){addCash(150,c.x,c.y);later(0.3,()=>{banner('FINDER\'S REWARD +$150','"You found my stolen car AND fixed the windshield? Here, take this!"','#7CFF8A',2.4);SFX.cash()})}
   game.mini=null;game.installs++;
   if(!j.legit&&R()<0.35)convo([[o,pick(['Thanks! Any discount since it was already missing?','Do I get the old glass back?','Can you do the back window? It\'s still there, for now.'])],[P.dad,pick(['No.','*nose exhale* No.','It was never here. Neither was I.'])]],0.6);
   addCash(pay,P.dad.x,P.dad.y);
@@ -993,7 +1015,7 @@ function finishInstall(){
   if(game.stage===3){game.stage=4;later(1.2,()=>say([
     {who:'dad',text:'"Insurance paid." *nose breathing intensifies with pride*'},
     {who:'doug',text:'"KA-CHUNK! Claim form stapled. Hi, I\'m Doug the Stapler. I\'m a human stapler. I handle all the insurance paperwork, because... I\'m a stapler."'},
-    {who:'tip',text:'GOAL: earn $10,000. Bino says it\'s for a fancy new shop sign. (Bino says a lot of things.) Charlie steals glass, Dad installs it, insurance pays. But every fake claim raises Sure-Thing Mutual\'s SUSPICION bar. If it hits 100, you get AUDITED and lose.'},
+    {who:'tip',text:'GOAL: earn $10,000 for a fancy new shop sign. Charlie steals glass, Dad installs it, insurance pays. But every fake claim raises Sure-Thing Mutual\'s SUSPICION bar. If it hits 100, you get AUDITED and lose.'},
     {who:'skip',text:'"Wait. I bring the glass back to the shop... you put it back on... and they pay us AGAIN?"'},
     {who:'dad',text:'"I don\'t know what you\'re talking about. I just install glass."'},
     {who:'tip',text:(isTouch?'Tap SWAP':'Press Q')+' to switch back to Charlie, then bring his stolen windshield to the yellow PRE-OWNED GLASS DROP at the shop. That restocks Dad\'s van.'}
@@ -1060,6 +1082,7 @@ function spawnEmily(tut){
   const e=makePed(x,y,'emily');e.hair='#e2c27a';e.shirt='#d94f8a';e.skin='#f1c9a5';e.longHair=true;
   game.emily={p:e,t:tut?9999:45};SFX.ring();
   bubble(e,pick(['DAAAD! I have a dare!','Hot muffin time, Dad!','Bet you can\'t eat this one.']),3);
+  if(!tut&&game.flags.clue2&&!game.flags.emilyHint){game.flags.emilyHint=true;later(3.4,()=>bubble(e,'Mom had me practice writing on a cake. I wrote HAPPY RE... and then I ate the rest.',3.5))}
   if(!tut){toast('Emily has a hot-muffin dare for Dad! Swap to Dad and walk up to her.','#ff8fc0');news('Local woman bakes muffin "hotter than the surface of the sun." Plans to give it to her father.')}
 }
 function updateEmily(dt){
@@ -1188,7 +1211,7 @@ const ERRANDS=[
   {name:'Kitchen Depot',ask:'Your schedule says "lunch with your wife." I wrote that. Pick up my new mixer first.',done:'New stand mixer! Bino is already planning cookies.'}];
 const STORY_ERRANDS=[
   {name:'Sunny Palms Realty',ask:'Drop this envelope at Sunny Palms Realty. Don\'t open it. It\'s... recipes.',done:'Envelope delivered. The realtor winked at Dad. Dad did not like that.'},
-  {name:'Boat-A-Rama',ask:'Swing by Boat-A-Rama and grab me a brochure. I\'m getting into... boats. Recreationally.',done:'Brochure acquired. It says "BOATS FOR RETIREES". Bino says that\'s a typo.'},
+  {name:'Boat-A-Rama',ask:'Swing by Boat-A-Rama and grab me a brochure. I\'m getting into... boats. Recreationally.',done:'Brochure acquired. The cover says "BOATS FOR RE..." and the rest is torn off. Bino says it\'s nothing.'},
   {name:'Gulf Coast Travel',ask:'Pick up two plane tickets at Gulf Coast Travel. They\'re for my cousin. Who has your name. And your birthday.',done:'Tickets acquired. One-way. Bino says round trips are "for quitters".'},
   {name:'Sunset Lounge Chairs',ask:'Go test a lounge chair at Sunset Outdoor. Sit still for 10 minutes. It\'s practice. For nothing. Go.',done:'Dad sat still for 10 minutes. The salesman cried. Bino bought two.'}];
 function updateBino(dt,pp){
@@ -1231,6 +1254,8 @@ function enterCar(p){
   if(!best){toast('No car close enough.');return}
   if(best.driver==='npc'){const d=makePed(best.x+Math.cos(best.a+1.57)*28,best.y+Math.sin(best.a+1.57)*28);d.state='flee';d.t=3;d.fx=p.x;d.fy=p.y;bubble(d,p.id==='dad'?'Oh! Hi, glass guy! ...Wait.':'MY CAR!');if(p.id==='skip'){game.heat=Math.min(3,game.heat+1);game.heatT=0}}
   best.driver=p.id;best.ai=null;best.alarm=0;p.car=best;
+  if(p.id==='skip'&&!best.isVan&&best.windshield&&!best.done&&!best.job){best.jacked=true;if(best.spot&&best.spot.car===best)best.spot.car=null;
+    if(game.stage>=10&&!game.flags.found1){game.flags.found1=true;later(1.2,()=>bubble(p,'Hmm. What if I "find" this car... at the shop?',3))}}
   if(!best.windshield&&!best.isVan)bubble(p,pick(['Breezy.','Bugs. In my teeth.','Ah, natural A/C.']),1.6);
   if(p.id==='dad'&&best.isVan&&!game.flags.van1){game.flags.van1=true;bubble(p,'*inhales through nose*',1.5)}
 }
@@ -1372,7 +1397,7 @@ function rayPursue(c,dt){
       if(!game.flags.shortcut||R()<0.3){game.flags.shortcut=true;toast(pick(['Ray took a shortcut through the Donut Palace drive-thru.','Ray knows these streets. He grew up here.','Ray cut through a parking lot. He\'s back on you!']),'#ff9b7a')}}}
   // banter while close
   c.lineT=(c.lineT||0)-dt;
-  if(d<220&&c.lineT<=0){c.lineT=rnd(4,7);bubble(c,pick(['Charlie, PULL OVER!','I\'m telling Dad!','Do you have "Speed"? On Blu-ray?','Hands where I can see them!','Seriously, Charlie? AGAIN?','Mom is going to hear about this!','Is that a Mobile Glass windshield?!','I just want to talk! And maybe borrow a movie.']),1.8);
+  if(d<220&&c.lineT<=0){c.lineT=rnd(4,7);bubble(c,pick(['Charlie, PULL OVER!','I\'m telling Dad!','Do you have "Speed"? On Blu-ray?','Hands where I can see them!','Seriously, Charlie? AGAIN?','Mom is going to hear about this!','Is that a Mobile Glass windshield?!','I just want to talk! And maybe borrow a movie.'].concat(game.flags.clue2?['Mom asked me how to register a boat in Florida. Is Dad OK?!','Why is Mom asking about Florida driver\'s licenses?!']:[])),1.8);
     if(R()<0.5)later(1.9,()=>bubble(s,pick(['Can\'t hear you, Ray!','Love you, bro!','Tell Mom I said hi!','It\'s pre-owned!','I\'m on my lunch break!']),1.6))}
 }
 function chaseAI(c,target,dt,vmax,keep){
@@ -1431,6 +1456,8 @@ function update(dt){
   const pp=posOf(me);
   for(const c of cars){if(c.driver==='npc'&&Math.hypot(c.x-pp.x,c.y-pp.y)>2200&&R()<0.02){c.dead=true}}
   if(cars.filter(c=>c.driver==='npc').length<34)spawnTraffic(pp);
+  for(const c of cars)if(c.done&&!c.dead&&c.driver!=="dad"&&c.driver!=="skip"){c.doneT+=dt;if(c.doneT>4&&dist(c,pp)>VW/game.zoom*0.7+150)c.dead=true}
+  game.refillT=(game.refillT||0)-dt;if(game.refillT<=0){game.refillT=6;refillParked(pp)}
   updatePeds(wdt,dt);
   game.quipCD=Math.max(0,(game.quipCD||0)-dt);updateWatch(dt);updateCombos(dt);
   updateTornado(wdt,dt);
@@ -1557,7 +1584,7 @@ function skipActions(s,dt){
     }
     return;
   }
-  const tgt=nearestCar(s,c=>!c.driver&&c.windshield&&!c.isVan&&!c.isSkip&&c.type!=='cart'&&c.type!=='beige'&&carSpeed(c)<5,40);
+  const tgt=nearestCar(s,c=>!c.driver&&c.windshield&&!c.done&&!c.isVan&&!c.isSkip&&c.type!=='cart'&&c.type!=='beige'&&carSpeed(c)<5,40);
   game.hint='';
   if(tgt&&s.carry<3){
     game.hint=isTouch?'Hold ACTION to pry the windshield':'Hold SPACE to pry the windshield';
@@ -1808,30 +1835,15 @@ function updateObjective(){
 // ---------- Game over ----------
 // ---------- THE RETIREMENT CON: clues at $2.5k / $5k / $7.5k, ending at $10k ----------
 function storyFree(){return game.state==='play'&&game.stage>=10&&!game.mini&&!game.muffin&&!game.bribeG&&!tornado&&!game.dialog.length}
+// Clues are dropped naturally: short in-world chatter at the shop, ticker headlines and stray lines. No banners, no tip boxes.
 function updateStory(){
-  if(!storyFree())return;const F=game.flags;
-  if(game.cash>=2500&&!F.clue1){F.clue1=true;SFX.pickup();banner('CLUE #1 OF 3','Something fishy is going on at Mobile Glass...','#ff8fc0',2.4);
-    news('Local woman seen leaving Sunny Palms Realty with "just a brochure, it\'s nothing, mind your business."');
-    later(1.2,()=>say([
-      {who:'skip',cam:()=>P.van,text:'"Hey Dad, there\'s a torn-up brochure stuffed in the van\'s glovebox. SUNNY PALMS, FLORIDA: WHERE GLASS GUYS GO TO REST."'},
-      {who:'dad',text:'*suspicious nose exhale* "Nobody here is resting."'},
-      {who:'staff',cam:()=>P.staff,text:'"Oh, THAT? That\'s for a friend. A friend of mine. Who is retiring. Not you. Dad, I moved your 3 o\'clock."'},
-      {who:'tip',text:'THE RETIREMENT CON, CLUE 1: Bino is up to something. Her errands for Dad are getting... specific. Keep earning. More clues at $5,000 and $7,500.'}]))}
-  else if(game.cash>=5000&&F.clue1&&!F.clue2){F.clue2=true;SFX.pickup();banner('CLUE #2 OF 3','The plot thickens. Like urethane.','#ff8fc0',2.4);
-    news('Boat dealer reports record interest from "a nice lady who said her husband loves boats and doesn\'t know it yet."');
-    later(1.2,()=>say([
-      {who:'doug',cam:()=>P.doug,text:'"Psst. Bino asked me to staple something. It\'s 40 pages. Page 1 says BILL OF SALE. I didn\'t read the rest. I\'m a stapler. We can\'t read."'},
-      {who:'ray',text:'"Mom asked me how to register a boat. In Florida. And how long it takes to get a Florida driver\'s license. ...Is Dad OK?"'},
-      {who:'emily',text:'"Mom asked me to practice writing on a cake. I wrote HAPPY RE-. Then I ate the rest. It was very hot."'},
-      {who:'tip',text:'CLUE 2: Doug the Stapler stapled a BILL OF SALE. For what? Find out at $7,500.'}]))}
-  else if(game.cash>=7500&&F.clue2&&!F.clue3){F.clue3=true;SFX.pickup();banner('CLUE #3 OF 3','Bino\'s planner. Every page. Same word.','#ff8fc0',2.4);
-    news('Area calendar found with the word "BEACH" written 9,125 times. Experts baffled.');
-    later(1.2,()=>say([
-      {who:'skip',cam:()=>P.staff,text:'"Dad. I was hiding from Ray under Bino\'s desk. Found her planner. Every day after the $10,000 says BEACH. For the next 25 years."'},
-      {who:'dad',text:'"Bino. Why does my schedule say BEACH until I\'m 90?"'},
-      {who:'staff',cam:()=>P.staff,text:'"Because I wrote it, dear. Don\'t worry about it. Keep installing. We\'re SO close."'},
-      {who:'dad',text:'*long, worried nose exhale*'},
-      {who:'tip',text:'CLUE 3: Bino has been counting the money too. Hit $10,000 to see what she\'s been planning all along.'}]))}
+  if(!storyFree())return;const F=game.flags,me=activeP(),near=dist(posOf(me),shop.door)<430&&!bubbles.some(b=>b.e===P.staff&&b.t<b.dur);
+  if(game.cash>=2500&&!F.clue1){if(!F.news1){F.news1=true;news('Local woman seen leaving Sunny Palms Realty with "just a brochure, it\'s nothing, mind your business."')}
+    if(near){F.clue1=true;convo([[me,'Huh. A torn brochure in the van. "SUNNY PALMS, FLORIDA: WHERE GLASS GUYS GO TO REST."'],[P.dad,'*suspicious nose exhale* Nobody here is resting.'],[P.staff,'Oh, that? That\'s for a friend. Dad, I moved your 3 o\'clock.']])}}
+  else if(game.cash>=5000&&F.clue1&&!F.clue2){if(!F.news2){F.news2=true;news('Boat dealer reports record interest from "a nice lady who said her husband loves boats and doesn\'t know it yet."')}
+    if(near){F.clue2=true;convo([[P.doug,'Bino had me staple a 40-page thing. Page one says BILL OF SALE. I didn\'t read the rest. Staplers can\'t read.'],[P.dad,'Bill of sale for WHAT?'],[P.staff,'Recipes, dear. Very long recipes.']])}}
+  else if(game.cash>=7500&&F.clue2&&!F.clue3){if(!F.news3){F.news3=true;news('Area calendar found with the word "BEACH" written 9,125 times. Experts baffled.')}
+    if(near){F.clue3=true;convo([[P.staff,'*writing in her planner* Beach... beach... beach...'],[me,'Bino, why does every day in your planner say BEACH?'],[P.staff,'Don\'t worry about it, dear. Keep working. We\'re SO close.'],[P.dad,'*long, worried nose exhale*']])}}
 }
 function startEnding(){
   game.flags.won=true;game.errand=null;game.heat=0;SFX.good();
@@ -2424,7 +2436,7 @@ function startGame(skipTut){
   document.getElementById('title').style.display='none';
   game.state='play';Music.region='city';Music.want=musicWant();
   if(skipTut){game.stage=10;game.emilyCD=90;game.flags.ray1=true;P.skip.blu=1;
-    say([{who:'tip',text:'Tutorial skipped. Earn $10,000 (Bino says it\'s for a new sign). Charlie steals, Dad installs, Ray takes Blu-rays, Doug the Stapler staples suspicion away, Emily dares Dad to eat hot muffins, and Bino hides from tornadoes. Good luck.'}]);return}
+    say([{who:'tip',text:'Tutorial skipped. Earn $10,000. Charlie steals, Dad installs, Ray takes Blu-rays, Doug the Stapler staples suspicion away, Emily dares Dad to eat hot muffins, and Bino hides from tornadoes. Good luck.'}]);return}
   game.stage=1;
   say([
     {who:'staff',text:'"Welcome to Mobile Glass Service! I\'m Bino, the receptionist. All weather service, including tornadoes. Business has been... slow."'},

@@ -10,7 +10,7 @@ function startGame(skipTut){
   document.getElementById('title').style.display='none';
   game.state='play';Music.region='city';Music.want=musicWant();
   if(skipTut){game.stage=10;game.emilyCD=90;game.flags.ray1=true;P.skip.blu=1;
-    say([{who:'tip',text:'Tutorial skipped. Earn $10,000 (Bino says it\'s for a new sign). Charlie steals, Dad installs, Ray takes Blu-rays, Doug the Stapler staples suspicion away, Emily dares Dad to eat hot muffins, and Bino hides from tornadoes. Good luck.'}]);return}
+    say([{who:'tip',text:'Tutorial skipped. Earn $10,000. Charlie steals, Dad installs, Ray takes Blu-rays, Doug the Stapler staples suspicion away, Emily dares Dad to eat hot muffins, and Bino hides from tornadoes. Good luck.'}]);return}
   game.stage=1;
   say([
     {who:'staff',text:'"Welcome to Mobile Glass Service! I\'m Bino, the receptionist. All weather service, including tornadoes. Business has been... slow."'},
