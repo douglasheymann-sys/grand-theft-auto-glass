@@ -2579,6 +2579,7 @@ document.getElementById('helptext').innerHTML=isTouch
 try{const best=+localStorage.getItem('gtmg_best');if(best)document.getElementById('helptext').innerHTML+=`<br><br>Best run: <b>$${best.toLocaleString()}</b>`}catch(e){}
 function startGame(skipTut){
   audioInit();if(Audio_.muted)setMuted(true);
+  if(location.hash==='#ending'){document.getElementById('title').style.display='none';game.state='play';game.stage=10;game.flags.ray1=true;game.flags.clue1=game.flags.clue2=game.flags.clue3=true;Music.region='city';Music.want=musicWant();game.cash=10000;return} // preview link: jump straight to the ending
   document.getElementById('title').style.display='none';
   game.state='play';Music.region='city';Music.want=musicWant();
   if(skipTut){game.stage=10;game.emilyCD=90;game.flags.ray1=true;P.skip.blu=1;
