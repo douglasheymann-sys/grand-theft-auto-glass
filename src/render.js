@@ -112,7 +112,7 @@ function drawFace(g,who,x,y,s){
   g.fillStyle='#0d2a2e';rr(g,-22,-22,44,44,10);g.fill();
   const skinMap={dad:'#efbfa5',skip:'#e3b48f',staff:'#f1c9a5',customer:'#c68642',ray:'#efc4a8',emily:'#f1c9a5',phone:'#ffd23f',tip:'#127a84',kid:'#f6d7b8'};
   if(who==='phone'){g.fillStyle='#ffd23f';g.font='800 20px Archivo';g.textAlign='center';g.textBaseline='middle';g.fillText('☎',0,1);g.restore();return}
-  if(who==='tip'){g.fillStyle='#7fc4d6';rr(g,-11,-15,22,30,4);g.fill();g.strokeStyle='#111';g.lineWidth=2;g.stroke();g.restore();return}
+  if(who==='tip'||who==='note'){g.fillStyle='#7fc4d6';rr(g,-11,-15,22,30,4);g.fill();g.strokeStyle='#111';g.lineWidth=2;g.stroke();g.restore();return}
   g.fillStyle=skinMap[who]||'#e0ac83';g.beginPath();g.ellipse(0,2,13,15,0,0,7);g.fill();
   g.fillStyle='#111';g.beginPath();g.arc(-5,0,1.8,0,7);g.arc(5,0,1.8,0,7);g.fill();
   if(who==='dad'){
@@ -262,7 +262,7 @@ function render(){
   {const cv=g.canvas;game.tripHue=((game.tripHue||0)+game.trip*2.2)%360;const tf=game.trip>0.02?`hue-rotate(${Math.round(game.tripHue)}deg) saturate(${(1+game.trip*1.8).toFixed(2)}) contrast(${(1+game.trip*0.15).toFixed(2)})`:'';if(cv._tf!==tf){cv._tf=tf;cv.style.filter=tf}
     const tr=game.trip>0.02?`rotate(${(Math.sin(game.t*1.3)*1.6*game.trip).toFixed(2)}deg) skewX(${(Math.sin(game.t*2.1)*4*game.trip).toFixed(2)}deg) scale(${(1+game.trip*(0.12+0.02*Math.sin(game.t*3))).toFixed(3)})`:'';if(cv._tr!==tr){cv._tr=tr;cv.style.transform=tr}}
   // bubbles in screen space so they're readable
-  for(const b of bubbles){const e=b.e;const o=e.car?e.car:e;if(!vis(o))continue;const X=(o.x-game.camX)*Z+VW/2,Y=(o.y-game.camY)*Z+VH/2-14*Z;const a=Math.min(1,(b.dur-b.t)*3,b.t*8);drawBubble(g,X,Y,b.text,a)}
+  for(const b of bubbles){if(b.t<0)continue;const e=b.e;const o=e.car?e.car:e;if(!vis(o))continue;const X=(o.x-game.camX)*Z+VW/2,Y=(o.y-game.camY)*Z+VH/2-14*Z;const a=Math.min(1,(b.dur-b.t)*3,b.t*8);drawBubble(g,X,Y,b.text,a)}
   if(game.imode>0){const gr=g.createRadialGradient(VW/2,VH/2,Math.min(VW,VH)*0.3,VW/2,VH/2,Math.max(VW,VH)*0.7);gr.addColorStop(0,'rgba(20,60,80,0)');gr.addColorStop(1,'rgba(20,90,110,.55)');g.fillStyle=gr;g.fillRect(0,0,VW,VH)}
   if(tornado){const k=Math.max(0.35,tornado.drop||0);g.fillStyle=`rgba(25,35,45,${0.28*k})`;g.fillRect(0,0,VW,VH);g.strokeStyle=`rgba(200,215,230,${0.35*k})`;g.lineWidth=1.2;g.beginPath();
     for(let i=0;i<70;i++){const x=(noise2(i,1)*VW+game.t*520*(0.8+noise2(i,2)))%(VW+60)-30,y=(noise2(i,3)*VH+game.t*900*(0.8+noise2(i,4)))%(VH+40)-20;g.moveTo(x,y);g.lineTo(x-7,y+16)}g.stroke()}
@@ -336,8 +336,8 @@ function drawHUD(g){
     g.fillStyle='rgba(255,90,31,.92)';rr(g,VW/2-w/2,hy-22,w,36,18);g.fill();g.fillStyle='#fff';g.fillText(game.hint,VW/2,hy+1)}
   // toasts
   let ty=y+6;for(const t of game.toasts){t.t+=1/60;}
-  game.toasts=game.toasts.filter(t=>t.t<3.4);
-  for(const t of game.toasts){const a=Math.min(1,(3.4-t.t)*2,t.t*6);g.globalAlpha=a;const tf=FS(16);g.font=`700 ${tf}px Archivo,sans-serif`;const lines=wrap(g,t.text,Math.min(VW-40,480));const w=Math.max(...lines.map(l=>g.measureText(l).width))+24,h=lines.length*tf*1.25+14;
+  game.toasts=game.toasts.filter(t=>t.t<(t.life||4.2));
+  for(const t of game.toasts){const a=Math.min(1,((t.life||4.2)-t.t)*2,t.t*6);g.globalAlpha=a;const tf=FS(16);g.font=`700 ${tf}px Archivo,sans-serif`;const lines=wrap(g,t.text,Math.min(VW-40,480));const w=Math.max(...lines.map(l=>g.measureText(l).width))+24,h=lines.length*tf*1.25+14;
     g.fillStyle='rgba(8,20,22,.85)';rr(g,VW/2-w/2,ty,w,h,10);g.fill();g.fillStyle=t.col;g.textAlign='center';lines.forEach((l,i)=>g.fillText(l,VW/2,ty+7+tf+i*tf*1.25));ty+=h+6;g.globalAlpha=1}
   // banner
   if(game.banner){const b=game.banner;b.t+=1/60;if(b.t>b.dur)game.banner=null;else{
@@ -476,7 +476,7 @@ function drawDialog(g){
   g.fillStyle='rgba(0,0,0,.5)';g.fillRect(0,0,VW,VH);
   g.fillStyle='#fbfaf5';rr(g,x,y,W,H,20);g.fill();g.strokeStyle='#127a84';g.lineWidth=5;g.stroke();
   drawFace(g,d.who,x+18+face/2,y+16+face/2,face);
-  const names={dad:'DAD',skip:'CHARLIE',staff:'BINO (MOM, RECEPTIONIST)',emily:'EMILY (DAD\'S DAUGHTER)',doug:'DOUG THE STAPLER',customer:'CUSTOMER',phone:'PHONE',tip:'HOW TO PLAY',ray:'RAY (DAD\'S SON, A COP)'};
+  const names={dad:'DAD',skip:'CHARLIE',staff:'BINO (MOM, RECEPTIONIST)',emily:'EMILY (DAD\'S DAUGHTER)',doug:'DOUG THE STAPLER',customer:'CUSTOMER',phone:'PHONE',tip:'HOW TO PLAY',note:'NICE!',ray:'RAY (DAD\'S SON, A COP)'};
   g.fillStyle='#127a84';const nf=clamp(tf*1.05,18,30);g.font=`400 ${nf}px "Archivo Black",Archivo,sans-serif`;g.textAlign='left';
   const nlines=wrap(g,names[d.who]||'',W-face-50);nlines.forEach((l,i)=>g.fillText(l,x+face+32,y+16+face/2+nf*0.35-(nlines.length-1)*nf*0.55+i*nf*1.1));
   g.fillStyle='#122';g.font=`600 ${tf}px Archivo,sans-serif`;

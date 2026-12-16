@@ -187,14 +187,18 @@ function inShopLot(o){const L=shop.lot;return o.x>L.x&&o.x<L.x+L.w&&o.y>L.y-10&&
 const STREETS={0:['Pinecone Rd','Old Logging Rd','Bear Creek Rd','Lost Hiker Ln'],1:['Main St','2nd Ave','Commerce Blvd','Broadway','Market St','Elm St','Bank St'],2:['Maple Ct','Sunnyvale Dr','Cul-de-Sac Way','Lawnmower Ln','Picket Fence Pl','Hoa Hill Rd']};
 function placeName(x,y){const reg=regionAt(x,y);const h=Math.floor(x/T/11)*7+Math.floor(y/T/12)*3;return STREETS[reg][h%STREETS[reg].length]}
 const REGNAMES=['Whispering Pines','Downtown','Pleasant Acres'];
-function toast(text,col='#fff'){game.toasts.push({text,col,t:0});if(game.toasts.length>3)game.toasts.shift()}
-function banner(text,sub,col='#ffd23f',dur=1.8){game.banner={text,sub,col,t:0,dur}}
-function bubble(ent,text,dur=2.4){dur=Math.max(dur,1.4+text.length*0.07);for(const b of bubbles)if(b.e===ent)b.t=99;bubbles.push({e:ent,text,t:0,dur})}
+function toast(text,col='#fff'){game.toasts.push({text,col,t:0,life:Math.min(9,Math.max(4.2,2+text.length*0.07))});if(game.toasts.length>3)game.toasts.shift()}
+function banner(text,sub,col='#ffd23f',dur=1.8){dur=Math.min(8,Math.max(dur*1.4,2.2+(sub||'').length*0.06));game.banner={text,sub,col,t:0,dur}}
+// Speech bubbles stay up long enough to read (~10 characters a second). A new line from the same
+// person waits until the current one has had its minimum reading time instead of wiping it.
+function bubble(ent,text,dur=2.4){dur=Math.min(11,Math.max(dur*1.5,2.6+text.length*0.1));let delay=0;
+  for(const b of bubbles)if(b.e===ent){const minRead=1.4+b.text.length*0.055;if(b.t<minRead){delay=Math.max(delay,minRead-b.t);b.dur=Math.min(b.dur,minRead+0.15)}else b.t=Math.max(b.t,b.dur-0.15)}
+  if(delay>7)return;bubbles.push({e:ent,text,t:-delay,dur})}
 function floater(x,y,text,col='#7CFF8A'){floaters.push({x,y,text,col,t:0})}
 function shards(x,y,n=14){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-160,160),vy:rnd(-160,160),t:0,life:rnd(0.5,1.1),k:'glass',r:rnd(6.28),vr:rnd(-10,10)})}
 function puff(x,y,n=6,col='rgba(220,220,220,'){for(let i=0;i<n;i++)parts.push({x,y,vx:rnd(-60,60),vy:rnd(-60,60),t:0,life:rnd(0.4,0.9),k:'puff',col,s:rnd(6,12)})}
 function later(sec,fn){game.timers.push({t:sec,fn})}
-function convo(lines,start=0){let t=start;for(const [e,s] of lines){const ent=e;later(t,()=>{if(ent)bubble(ent,s)});t+=Math.max(2.2,1.4+s.length*0.065)}}
+function convo(lines,start=0){let t=start;for(const [e,s] of lines){const ent=e;later(t,()=>{if(ent)bubble(ent,s)});t+=Math.max(3,2+s.length*0.085)}}
 // Running gag: Doug the Stapler is Dad's son, and sees absolutely no resemblance
 const DOUG_DAD=[
   [['dad','Hi, son.'],['doug','I keep telling you. I\'m a STAPLER. We\'re not related.']],
@@ -315,7 +319,7 @@ function finishInstall(){
   c.windshield=true;c.job=null;van.load--;
   jobs.splice(jobs.indexOf(j),1);
   const o=j.owner;c.done=true;c.doneT=0;driveHome(c,o);
-  if(j.found){addCash(150,c.x,c.y);later(0.3,()=>{banner('FINDER\'S REWARD +$150','"You found my stolen car AND fixed the windshield? Here, take this!"','#7CFF8A',2.4);SFX.cash()})}
+  if(j.found){addCash(150,c.x,c.y);SFX.cash();later(0.5,()=>say([{who:'customer',text:'"You found my stolen car AND fixed the windshield? You people are HEROES. Here, take a $150 finder\'s reward!"'},{who:'skip',text:pick(['"Just doing my civic duty."','"Found it like that."','"Happy to help." *sweats*'])},{who:'dad',text:'*very long nose exhale*'}]))}
   game.mini=null;game.installs++;
   if(!j.legit&&R()<0.35)convo([[o,pick(['Thanks! Any discount since it was already missing?','Do I get the old glass back?','Can you do the back window? It\'s still there, for now.'])],[P.dad,pick(['No.','*nose exhale* No.','It was never here. Neither was I.'])]],0.6);
   addCash(pay,P.dad.x,P.dad.y);
@@ -509,8 +513,7 @@ function busted(){
   for(const c of cars)if(c.driver==='watch'){c.leaving=true;c.driver='raygone'}
   banner('PULLED OVER BY RAY','"No Blu-ray, no deal." Family-discount fine: $60'+(lost?' · 1 windshield taken as "evidence"':''),'#ff6b6b',2.6);SFX.bad();
   const pr=pick([['License and registration, Charlie.','I don\'t have either of those, Ray.'],['Do you know how fast you were going?','Faster than you, apparently.'],['Is that a stolen windshield?','It\'s... a pre-owned windshield.'],['I\'m writing you a ticket. In crayon. Because I love you.','Can I get it laminated?'],['Mom says you never call.','I\'m calling right now! This is me calling!']]);
-  const rc=cars.find(c=>c.driver==='watch')||P.ray;if(rc)bubble(rc,pr[0],2.4);later(2.5,()=>bubble(s,pr[1],2.2));
-  later(4.8,()=>bubble(P.dad,pick(['*disappointed nose exhale* ...Ray.','He gets that from his mother.']),2.5));
+  later(0.6,()=>say([{who:'ray',text:'"'+pr[0]+'"'},{who:'skip',text:'"'+pr[1]+'"'},{who:'dad',text:pick(['*disappointed nose exhale* "...Ray."','"He gets that from his mother."'])}]));
   news('Local cop Ray arrests windshield thief, writes report, asks if anyone has "Speed" on Blu-ray.');
   game.active='skip';
 }
@@ -539,7 +542,7 @@ function updateBino(dt,pp){
     if(!game.flags.errand1){game.flags.errand1=true;later(0.4,()=>say([{who:'staff',cam:()=>P.staff,text:'"Dad! I rearranged your schedule. '+E.ask.replace(/"/g,"'")+'"'},{who:'dad',text:'*long nose exhale* "Yes, dear."'},{who:'tip',text:'BINO\'S SCHEDULE: Every few minutes Bino "adjusts" Dad\'s day. Get DAD to the pink B marker before time runs out (follow the GPS). Do it and Bino rewards him: Installation Mode fully charged and $75. Miss it and she just reschedules. She always reschedules.'}]))}
     return}
   e.t-=dt;const d=posOf(P.dad);
-  if(dist(d,e)<70){game.errand=null;game.focus=100;addCash(75);banner('BINO\'S ERRAND: DONE',e.E.done+' Installation Mode charged, +$75.','#ff8fc0',2.6);SFX.good();bubble(P.dad,pick(['*content nose exhale*','Yes, dear. Done, dear.','Happy wife, happy windshield.']),2.4);return}
+  if(dist(d,e)<70){game.errand=null;game.focus=100;addCash(75);SFX.good();say([{who:'dad',text:pick(['*content nose exhale* "Done, dear."','"Yes, dear. Done, dear."','"Happy wife, happy windshield."'])},{who:'note',text:'BINO\'S ERRAND: DONE. '+e.E.done+' Installation Mode charged, +$75.'}]);return}
   if(e.t<=0){game.errand=null;toast('Dad missed Bino\'s errand. She rescheduled it. For Thursday. Without asking.','#ff8fc0')}
 }
 function shopQuip(kind,who){
