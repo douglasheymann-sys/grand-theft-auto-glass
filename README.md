@@ -7,6 +7,8 @@ Plays in any browser, on iPhone and PC.
 ## Play
 Open `index.html` in a browser. The whole game is in that one file.
 
+There's also a separate **Pixel Edition** in [`pixel/`](pixel/) (pixel-art look, same story).
+
 ## Edit and build
 The source is in `src/`. Run `./build.sh` to put the files together into `index.html`. It also checks the result for syntax errors.
 
