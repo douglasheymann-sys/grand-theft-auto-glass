@@ -1,6 +1,6 @@
 // ===== Main loop & start =====
 setup();
-try{if(localStorage.getItem('gtmg_mute')==='1'){Audio_.muted=true;document.getElementById('bMute').textContent='×'}}catch(e){}
+try{if(localStorage.getItem('gtmgpx_mute')==='1'){Audio_.muted=true;document.getElementById('bMute').textContent='×'}}catch(e){}
 document.getElementById('helptext').innerHTML=isTouch
   ?'<b>Left thumb</b>: drag to move or drive. <b>ACTION</b>: hold to pry glass, tap to install. <b>CAR</b>: get in or out. <b>SWAP</b>: switch between Charlie and Dad. Follow the yellow GPS line to your next stop. Charlie gets tired, so send him on breaks. Turn your ringer on for sound, and tap 📻 to change the radio station.<br><br>Starring Dad, Charlie, Ray, Bino, Emily and Doug the Stapler.'
   :'<b>WASD / arrows</b> move and drive · <b>Space</b> pry or install · <b>E</b> get in/out of cars (and the van) · <b>Q</b> swap Charlie/Dad · <b>Shift</b> Installation Mode · <b>H</b> honk · <b>M</b> mute · <b>N</b> next radio station · <b>P</b> pause · follow the yellow GPS line<br><br>Starring Dad, Charlie, Ray, Bino, Emily and Doug the Stapler.';
