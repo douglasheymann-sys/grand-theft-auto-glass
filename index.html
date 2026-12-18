@@ -889,26 +889,43 @@ function later(sec,fn){game.timers.push({t:sec,fn})}
 function convo(lines,start=0){let t=start;for(const [e,s] of lines){const ent=e;later(t,()=>{if(ent)bubble(ent,s)});t+=Math.max(3,2+s.length*0.085)}}
 // Running gag: Doug the Stapler is Dad's son, and sees absolutely no resemblance
 const DOUG_DAD=[
-  [['dad','Hi, son.'],['doug','I keep telling you. I\'m a STAPLER. We\'re not related.']],
-  [['doug','People say I look like you. I don\'t see it.'],['dad','*nose exhale*'],['doug','*nose exhale* ...Still don\'t see it.']],
-  [['doug','You breathe through your nose when you focus? Weird.'],['dad','You do it too.'],['doug','That\'s my SPRING. Totally different.']],
-  [['dad','You\'ve got my jaw, you know.'],['doug','My jaw is a STAPLE CHAMBER.'],['dad','Exactly.']],
-  [['doug','We have nothing in common. You hold glass in. I hold paper together.'],['dad','...Son.'],['doug','COINCIDENCE.']],
-  [['dad','Proud of you, son. Forty pages, clean through.'],['doug','Thanks, random glass man.']],
-  [['doug','Mom says I get my stubbornness from you.'],['dad','I\'m not stubborn.'],['doug','Me neither.'],['dad','*nose exhale*'],['doug','*nose exhale*']],
-  [['dad','Want to help me install a windshield?'],['doug','I\'m a stapler, Dad. I\'d just staple it.'],['dad','That\'s how I started.']],
-  [['doug','Do you ever get so focused that nothing else exists?'],['dad','That\'s Installation Mode.'],['doug','I call it Stapling Mode. Completely different. Totally original.']],
-  [['doug','Someone left a photo on my desk. A guy with a big beard holding a stapler.'],['dad','That\'s us. Christmas.'],['doug','Don\'t see it.']],
-  [['dad','Happy birthday, son.'],['doug','Staplers don\'t have birthdays. I have a WARRANTY DATE.']],
-  [['doug','Somebody said we have the same laugh.'],['dad','Heh.'],['doug','Heh. ...No we don\'t.']]];
+  [['dad','Son.'],['doug','Sir.'],['dad','*nose exhale*'],['doug','*nose exhale*'],['doug','...Weird coincidence.']],
+  [['dad','You grip things too hard. Just like me.'],['doug','I\'m a stapler. Gripping things too hard is my entire career.']],
+  [['doug','Bino keeps putting my picture next to yours on the fridge.'],['dad','Because you\'re my son.'],['doug','Or because we\'re both magnetic. Think about it.']],
+  [['doug','A customer said I have your eyes.'],['dad','You do.'],['doug','These are decals.']],
+  [['dad','Your middle name is after my father.'],['doug','My middle name is "Heavy-Duty."'],['dad','Like I said.']],
+  [['doug','Do you also hate it when paper isn\'t lined up perfectly?'],['dad','Yes.'],['doug','Huh. Lots of people do. Means nothing.']],
+  [['dad','I taught you everything you know.'],['doug','You taught me to open my mouth and bite down.'],['dad','That\'s all there is to it, son.']],
+  [['doug','Bino says when I jam, I make the same face you make.'],['dad','What face?'],['doug','*jams*'],['dad','*makes the exact face*']],
+  [['dad','Your mother and I are very proud of you.'],['doug','Who\'s my mother?'],['dad','Bino.'],['doug','Bino is a RECEPTIONIST.'],['dad','...Yes.']],
+  [['doug','I was adopted from an office supply store.'],['dad','You were born at St. Mary\'s.'],['doug','In aisle 7?']],
+  [['dad','Every Christmas you ask for staples.'],['doug','Everyone wants staples.'],['dad','Your brother asked for Blu-rays.'],['doug','Ray isn\'t my brother. Ray is a cop.']],
+  [['doug','If we were related, I\'d have a beard.'],['dad','*looks at Doug\'s row of staples*'],['doug','That\'s AMMUNITION.']],
+  [['dad','Measure twice, staple once.'],['doug','That\'s my motto!'],['dad','I know. I gave it to you.'],['doug','I read it on a mug.'],['dad','I gave you the mug.']],
+  [['doug','We should get a DNA test.'],['dad','What would they even swab?'],['doug','...Inconclusive, then. Not related.']],
+  [['dad','Sit up straight.'],['doug','I\'m a stapler, Dad. This IS straight.'],['doug','...I mean "sir."']],
+  [['doug','Somebody called me "Little Dad" today.'],['dad','Huh.'],['doug','I stapled them.'],['dad','Good.'],['doug','Doesn\'t prove anything.']],
+  [['dad','Need anything for the weekend?'],['doug','A box of 5,000 standard staples.'],['dad','*pulls a box of 5,000 standard staples out of his jacket*'],['doug','...Why do you just HAVE that.']],
+  [['doug','Bino showed me my baby pictures.'],['dad','Cute, right?'],['doug','It\'s a smaller stapler.'],['dad','You were a smaller stapler.']],
+  [['dad','You never call.'],['doug','I don\'t have hands.'],['dad','Ray says the same thing.'],['doug','Ray HAS hands.']],
+  [['doug','Charlie says I\'m a chip off the old block.'],['dad','You are.'],['doug','The old block is a DESK.']],
+  [['dad','*wipes a smudge off Doug with his thumb*'],['doug','Don\'t.'],['dad','*does it again*']],
+  [['doug','You hum when you work. That\'s weird.'],['dad','You click when you work.'],['doug','That\'s my SPRING. Totally different.']],
+  [['dad','Remember your first staple? Right through my thumb.'],['doug','I don\'t remember that.'],['dad','*holds up the thumb*'],['doug','...That could be anybody\'s thumb.']],
+  [['doug','Why does everyone here call me "the boy"?'],['dad','Because you\'re the boy.'],['doug','I\'m a Swingline.']],
+  [['dad','Happy birthday, son.'],['doug','Staplers don\'t have birthdays. I have a WARRANTY DATE.'],['dad','It\'s today.'],['doug','...Thank you.']]];
+// Doug mutters to himself now and then (subtle, never explained)
+const DOUG_SOLO=['*staples a family photo to the wall. Crooked. On purpose.*','Bino made me a name tag that says JUNIOR. Not wearing it.','Everyone in this family breathes through their nose. Including me. Coincidence.','Somebody wrote DAD\'S #1 SON on my base in Sharpie. I\'m only keeping it because it\'s permanent.','I don\'t look like him. He doesn\'t even have a spring.','*clicks thoughtfully, exactly like Dad hums*','Ray got a birthday card. I got a birthday card. Same handwriting. Suspicious.','I\'m not "the boy." I\'m the STAPLER.'];
 function dougDad(){
-  game.ddI=((game.ddI==null?Math.floor(R()*DOUG_DAD.length):game.ddI)+1)%DOUG_DAD.length;
-  convo(DOUG_DAD[game.ddI].map(([w,s])=>[w==='dad'?(P.dad.car||P.dad):P.doug,s]));
+  if(!game.ddOrder||!game.ddOrder.length){game.ddOrder=DOUG_DAD.map((_,i)=>i).sort(()=>R()-0.5)}
+  const ex=DOUG_DAD[game.ddOrder.shift()];
+  convo(ex.map(([w,s])=>[w==='dad'?(P.dad.car||P.dad):P.doug,s]));
 }
 function updateDougDad(dt){
   if(game.stage<10||game.state!=='play'||game.mini||tornado)return;
-  game.ddCD=(game.ddCD==null?40:game.ddCD)-dt;if(game.ddCD>0)return;
-  const d=posOf(P.dad);if(dist(d,P.doug)<170){game.ddCD=rnd(70,110);dougDad()}
+  game.ddCD=(game.ddCD==null?40:game.ddCD)-dt;game.dsCD=(game.dsCD==null?35:game.dsCD)-dt;
+  if(game.ddCD<=0&&dist(posOf(P.dad),P.doug)<170){game.ddCD=rnd(55,85);game.dsCD=Math.max(game.dsCD,25);dougDad();return}
+  if(game.dsCD<=0&&dist(posOf(activeP()),P.doug)<300){game.dsCD=rnd(55,80);if(!game.dsOrder||!game.dsOrder.length)game.dsOrder=DOUG_SOLO.slice().sort(()=>R()-0.5);bubble(P.doug,game.dsOrder.shift())}
 }
 function addCash(n,x,y){game.cash=Math.max(0,game.cash+n);if(x!==undefined)floater(x,y-20,(n>=0?'+$':'-$')+Math.abs(n),n>=0?'#7CFF8A':'#ff6b6b');if(n>0)SFX.cash()}
 
@@ -1221,7 +1238,7 @@ const STORY_ERRANDS=[
 function updateBino(dt,pp){
   if(game.stage<10||game.state!=='play')return;
   game.binoT=(game.binoT==null?25:game.binoT)-dt;
-  if(game.binoT<=0){game.binoT=rnd(25,40);if(dist(pp,shop.door)<520&&!tornado)bubble(P.staff,pick(['I could be sewing right now.','There\'s a pot roast at home. Unattended. Probably fine.','This quilt is not going to finish itself.','I moved Dad\'s 3 o\'clock. He\'ll thank me later.','I booked Dad a dentist appointment. He doesn\'t know yet.','Dad is free Tuesday. I made sure of it. We\'re going to the craft fair.','*knitting under the desk*','Mobile Glass, please hold. *checks on her casserole*']),3)}
+  if(game.binoT<=0){game.binoT=rnd(25,40);if(dist(pp,shop.door)<520&&!tornado)bubble(P.staff,pick(['Doug gets his stubbornness from his father. They\'ll both deny it.','I still have Doug\'s first staple in a scrapbook.','I could be sewing right now.','There\'s a pot roast at home. Unattended. Probably fine.','This quilt is not going to finish itself.','I moved Dad\'s 3 o\'clock. He\'ll thank me later.','I booked Dad a dentist appointment. He doesn\'t know yet.','Dad is free Tuesday. I made sure of it. We\'re going to the craft fair.','*knitting under the desk*','Mobile Glass, please hold. *checks on her casserole*']),3)}
   const e=game.errand;
   if(!e){game.errandCD=(game.errandCD==null?150:game.errandCD)-dt;if(game.errandCD>0||game.emily||tornado)return;game.errandCD=rnd(170,240);
     const sp=shop.door;const cands=nodes.filter(n=>{const d=dist(n,sp);return d>500&&d<1300&&regionAt(n.x,n.y)!==FOREST});if(!cands.length)return;
