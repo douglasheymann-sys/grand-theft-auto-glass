@@ -65,7 +65,7 @@ document.getElementById('bMute').onclick=()=>{audioInit();toggleMute()};
 document.getElementById('bRadio').onclick=()=>{audioInit();radioNext()};
 function radioNext(){const r=nextStation();toast('📻 '+r.name+' · '+r.genre,'#ffd23f');if(game.state==='play'||game.state==='dialog'){const d=pick(r.dj);toast('"'+d+'"','#fff')}if(Audio_.muted)toggleMute()}
 document.getElementById('bPause').onclick=()=>togglePause();
-function toggleMute(){setMuted(!Audio_.muted);document.getElementById('bMute').textContent=Audio_.muted?'×':'♪';try{localStorage.setItem('gtmg_mute',Audio_.muted?'1':'0')}catch(e){}}
+function toggleMute(){setMuted(!Audio_.muted);document.getElementById('bMute').textContent=Audio_.muted?'×':'♪';try{localStorage.setItem('gtmgpx_mute',Audio_.muted?'1':'0')}catch(e){}}
 
 // ---------- State ----------
 const game={state:'title',t:0,cash:0,sus:0,heat:0,heatT:0,focus:40,imode:0,active:'skip',mini:null,dialog:[],toasts:[],banner:null,shake:0,
